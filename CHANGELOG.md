@@ -11,6 +11,9 @@
 - **Several links to one cloud:** the popup is a compact list - one row per link with only the device in the remote site (the
   common device is in the title), an arrow for the direction, the medium and icon buttons (edit, reverse, delete); long names wrap
   instead of a horizontal scrollbar, and the name opens the dependency.
+- **Fix:** two links in opposite directions between a device and a cloud (or two parallel straight links) were drawn as sharply
+  bent lines - Cytoscape took the S-curve control points as the gap between parallel links. Straight links now fan out into two
+  gentle arcs; the control points are only on real S-curves. Same in the clouds view.
 - Edit mode: the handle for drawing a link is bigger (26 px, with a larger invisible target) and easier to hit on small cards.
 - *Add dependencies*: the form is as wide as NetBox's own edit forms (centred, max. 800 px) instead of the whole page.
 - Geographic map: the site popup opened from the graph (*Map*) - or by hand - no longer closes at the 30 s refresh.

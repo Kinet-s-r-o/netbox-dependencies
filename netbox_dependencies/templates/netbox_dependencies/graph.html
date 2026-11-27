@@ -638,14 +638,6 @@
       var POS_KEY = 'depCloudPos:' + data.scope;
       document.getElementById('dep-live-dot') && (document.getElementById('dep-live-dot').className = 'dep-live-dot on');
 
-      function curveStyle() { return 'bezier'; }              // straight lines: parallel links fan out and nothing bends sharply
-      function curveOf(e) {
-        var a = e.source().position(), b = e.target().position();
-        var dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy);
-        if (L < 1 || Math.abs(dy) < 12) { return {w: [0.33, 0.66], d: [0, 0]}; }
-        var w = dy * dy / (2 * L * L), d = dx * dy / (2 * L);
-        return {w: [w, 1 - w], d: [d, -d]};
-      }
       function edgeColor(e) { return e.data('affected') ? COLORS.down : (MEDIUM_COLOR[e.data('medium')] || MEDIUM_COLOR.unspecified); }
 
       var cy = cytoscape({
@@ -666,7 +658,7 @@
           {selector: 'node[?outside]', style: {'opacity': 0.75}},
           {selector: 'node.dim', style: {'opacity': 0.25}},
           {selector: 'edge', style: {
-            'curve-style': curveStyle, 'control-point-weights': function (e) { return curveOf(e).w; }, 'control-point-distances': function (e) { return curveOf(e).d; },
+            'curve-style': 'bezier', 'control-point-step-size': 40,   // straight lines; parallel links fan out
             'target-arrow-shape': function (e) { return e.data('peer') ? 'none' : 'triangle'; }, 'arrow-scale': 0.9, 'opacity': 0.9,
             'width': function (e) { return 2 + Math.min(e.data('count'), 6) / 1.5; },
             'line-color': edgeColor, 'target-arrow-color': edgeColor,
@@ -1008,11 +1000,9 @@
         {selector: 'node.dim', style: {'opacity': 0.25}},
         {selector: 'node.nomatch', style: {'opacity': 0.18}},
         {selector: 'edge', style: {
-          'curve-style': function (e) {   // bezier = a straight line (parallel links fan out); links to a cloud are always straight, an S-curve bends sharply there
-          return (e.data('peer') || LINK_STYLE === 'straight' || e.source().data('cloud') || e.target().data('cloud')) ? 'bezier' : 'unbundled-bezier';
-        },
-          'control-point-weights': function (e) { return curveOf(e).w; },
-          'control-point-distances': function (e) { return curveOf(e).d; },
+          // bezier = a straight line; parallel links fan out by the step size. No control points here: Cytoscape would take
+          // them as the distance between parallel links (two opposite links to one cloud bent sharply)
+          'curve-style': 'bezier', 'control-point-step-size': 40,
           'target-arrow-shape': 'triangle', 'arrow-scale': 0.9, 'width': 2, 'opacity': 0.9,
           'line-color': MEDIUM_COLOR.unspecified, 'target-arrow-color': MEDIUM_COLOR.unspecified,
           'label': 'data(elabel)', 'font-size': 9, 'font-weight': 600,
@@ -1020,6 +1010,12 @@
           'text-background-color': function () { return pal().card; }, 'text-background-opacity': 0.95,
           'text-background-padding': 3, 'text-background-shape': 'round-rectangle',
           'text-border-width': 1, 'text-border-opacity': 1, 'text-border-color': function () { return pal().cardBorder; }
+        }},
+        // S-curves (class set by scurveSync): not for peer links, the straight style and links to a cloud, where an S-curve bends sharply
+        {selector: 'edge.scurve', style: {
+          'curve-style': 'unbundled-bezier',
+          'control-point-weights': function (e) { return curveOf(e).w; },
+          'control-point-distances': function (e) { return curveOf(e).d; }
         }},
         {selector: 'edge[medium = "ethernet"]', style: {
           'width': 2.5, 'line-color': MEDIUM_COLOR.ethernet, 'target-arrow-color': MEDIUM_COLOR.ethernet
@@ -1056,6 +1052,13 @@
       ]
     });
     window.depCy = cy;
+    function scurveSync(edges) {
+      edges.forEach(function (e) {
+        e.toggleClass('scurve', !(e.data('peer') || LINK_STYLE === 'straight' || e.source().data('cloud') || e.target().data('cloud')));
+      });
+    }
+    scurveSync(cy.edges());
+    cy.on('add', 'edge', function (evt) { scurveSync(evt.target); });   // links drawn or reversed in edit mode
     keepCoordsFresh(cy);
 
     // ---- modern touches: hover highlight, pulsing root causes, live theme switch
@@ -1435,7 +1438,7 @@
         if (!this.checked) { return; }
         LINK_STYLE = this.value;
         lsSet('depLinkStyle', LINK_STYLE);
-        cy.batch(function () { cy.edges().forEach(function (e) { e.addClass('flip'); e.removeClass('flip'); }); });   // re-evaluate the style
+        cy.batch(function () { scurveSync(cy.edges()); });
         scheduleMini();
       });
     });
