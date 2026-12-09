@@ -80,6 +80,33 @@ class TopologyTests(Base):
         self.assertEqual({n['data']['label'] for n in graph['nodes'] if not n['data']['cloud']}, {'sw1'})
         self.assertEqual([n['data']['id'] for n in graph['nodes'] if n['data']['cloud']], [f"x{self.devs['core'].site_id}"])     # its links now lead to a cloud
 
+    def test_taking_a_device_off_a_custom_map_leaves_the_topology_and_the_other_maps_alone(self):
+        self.post({'device': self.devs['sw2'].pk, 'scope': 'all'})
+        first, second = CustomMap.objects.create(name='First'), CustomMap.objects.create(name='Second')
+        for custom in (first, second):
+            custom.devices.add(self.devs['sw2'])
+        r = self.client.delete(f'{API}/topology/{self.devs["sw2"].pk}/?scope=map:{first.pk}')
+        self.assertEqual((r.status_code, r.json()['removed']), (200, True))
+        self.assertEqual(list(first.devices.all()), [])
+        self.assertEqual(list(second.devices.all()), [self.devs['sw2']])
+        self.assertTrue(TopologyDevice.objects.filter(device=self.devs['sw2']).exists())          # still on its location and still polled
+        self.assertIn('sw2', self.labels(site_id=self.devs['sw2'].site_id))
+        again = self.client.delete(f'{API}/topology/{self.devs["sw2"].pk}/?scope=map:{first.pk}')
+        self.assertEqual((again.status_code, again.json()['removed']), (200, False))
+        self.assertEqual(self.client.delete(f'{API}/topology/{self.devs["sw2"].pk}/?scope=map:999999').status_code, 404)
+
+    def test_taking_a_device_off_a_custom_map_needs_the_right_to_change_it(self):
+        custom = CustomMap.objects.create(name='Mine')
+        custom.devices.add(self.devs['sw1'])
+        user = get_user_model().objects.create_user('del', 'del@example.com', 'x')
+        permission = ObjectPermission.objects.create(name='delete deps', actions=['delete'])
+        permission.object_types.set([ContentType.objects.get_for_model(Dependency)])
+        permission.users.add(user)
+        deleter = Client()
+        deleter.force_login(user)
+        self.assertEqual(deleter.delete(f'{API}/topology/{self.devs["sw1"].pk}/?scope=map:{custom.pk}').status_code, 403)
+        self.assertEqual(list(custom.devices.all()), [self.devs['sw1']])
+
     def test_a_cloud_lists_its_linked_devices_for_the_hover_card(self):
         far_site = Site.objects.create(name='Far', slug='far')
         for name in ('zeta', 'alpha'):

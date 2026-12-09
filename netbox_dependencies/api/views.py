@@ -165,17 +165,22 @@ class TopologyAPIView(APIView):
 
 class TopologyDeviceAPIView(APIView):
     """DELETE /api/plugins/dependencies/topology/<device id>/ - takes a device out of the topology again (a device that still has
-    dependencies stays on the maps because of them). Requires the delete permission on dependencies."""
+    dependencies stays on the maps because of them). With `?scope=map:<id>` it only takes the device off that custom map (the map is changed:
+    needs the change permission on custom maps) and leaves the topology, the other maps and the status polling alone.
+    Requires the delete permission on dependencies."""
 
     queryset = Dependency.objects.none()
 
     def delete(self, request, device_id):
-        removed, _ = TopologyDevice.objects.filter(device_id=device_id).delete()
         scope = request.query_params.get('scope') or ''
-        if scope.startswith('map:') and scope.split(':')[1].isdigit() and request.user.has_perm('netbox_dependencies.change_custommap'):
-            custom = CustomMap.objects.filter(pk=int(scope.split(':')[1])).first()
-            if custom:
-                custom.devices.remove(device_id)
+        if scope.startswith('map:') and scope.split(':')[1].isdigit():
+            if not request.user.has_perm('netbox_dependencies.change_custommap'):
+                return Response({'detail': 'Missing change_custommap permission.'}, status=403)
+            custom = get_object_or_404(CustomMap, pk=int(scope.split(':')[1]))
+            removed = custom.devices.filter(pk=device_id).exists()
+            custom.devices.remove(device_id)
+        else:
+            removed = bool(TopologyDevice.objects.filter(device_id=device_id).delete()[0])
         still_linked = Dependency.objects.filter(Q(upstream_id=device_id) | Q(downstream_id=device_id)).exists()
         return Response({'removed': bool(removed), 'still_linked': still_linked})
 

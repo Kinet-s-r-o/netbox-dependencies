@@ -2778,13 +2778,19 @@
         if (edge.data('slink')) { deleteShapeLink(edge); return; }
         var d = edge.data(), peer = !!d.peer, label = linkLabel(edge);
         if (!window.confirm('Delete the ' + (peer ? 'peer link ' : 'dependency ') + label + '?')) { return; }
+        var fromId = d.from_id || edge.source().data('devid'), toId = d.to_id || edge.target().data('devid');      // a cloud has no device id: the link keeps both
+        var toCloud = !!(edge.source().data('cloud') || edge.target().data('cloud'));
         var restore = peer
-          ? {device_a: edge.source().data('devid'), device_b: edge.target().data('devid'), medium: d.medium, description: d.description || ''}
-          : {upstream: edge.source().data('devid'), downstream: edge.target().data('devid'), dependency_type: d.type,
-             medium: d.medium, description: d.description || ''};
+          ? {device_a: fromId, device_b: toId, medium: d.medium, description: d.description || ''}
+          : {upstream: fromId, downstream: toId, dependency_type: d.type, medium: d.medium, description: d.description || ''};
         apiSend('DELETE', apiFor(peer) + d.pk + '/').then(function () {
           removeEdge(edge);
           actionToast('Deleted ' + label + '.', 'Undo', function () {
+            if (toCloud) {          // the other end is not on this map: the line is drawn again by reloading the page
+              apiSend('POST', apiFor(peer), restore).then(function () { window.location.reload(); })
+                .catch(function (err) { toast('Could not restore the link (' + err.message + ').'); });
+              return;
+            }
             createLink(restore, peer).catch(function (err) { toast('Could not restore the link (' + err.message + ').'); });
           });
         }).catch(function (err) { toast('Could not delete the link (' + err.message + ').'); });
@@ -3381,9 +3387,17 @@
       }
       // what can be done with a device, as descriptors: the buttons of its popup (edit mode) and the items of its right-click menu use the same ones
       function removeFromMap(node, linked) {
-        apiSend('DELETE', data.topology_url + node.data('devid') + '/?scope=' + encodeURIComponent(data.scope)).then(function () {
+        var devid = node.data('devid'), name = node.data('label'), pos = {x: node.position('x'), y: node.position('y')};
+        apiSend('DELETE', data.topology_url + devid + '/?scope=' + encodeURIComponent(data.scope)).then(function () {
           if (linked) { window.location.reload(); return; }                // its links now lead to a cloud: draw the map again
           cy.remove(node); showDetail(null); updateCount(); scheduleSave();
+          actionToast('Removed ' + name + ' from the map.', 'Undo', function () {
+            apiSend('POST', data.topology_url, {device: devid, scope: data.scope}).then(function (res) {
+              var back = cy.add({group: 'nodes', data: prepareNode(res.node), position: pos});          // where it was
+              data.nodes.push({data: back.data()});
+              updateCount(); scheduleSave(); scheduleMini(); showDetail(back);
+            }).catch(function (err) { toast('Could not restore the device (' + err.message + ').'); });
+          });
         }).catch(function (err) { toast('Could not remove the device (' + err.message + ').'); });
       }
       depEdit.nodeActions = function (node) {

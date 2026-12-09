@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **Review of removing things in the graph.** Fixed: taking a device off a *custom map* also removed it from the topology, so it vanished from the map
+  of its location, from the other custom maps' neighbourhood and from the status polling; now only that map changes (the API answers 403 without the
+  permission to change custom maps, 404 for an unknown map). Fixed: *Undo* after deleting a link to a cloud of another location could not restore it
+  (the cloud has no device id); the link is restored and the map redrawn. New: *Undo* after *Remove from map* of a device without links (it comes back
+  where it was).
 - **Right-click menu of a device is a quick edit menu.** Besides *Highlight dependents* it has *Add dependent…* and *Add parent…* (click the other
   device, the usual new-link dialog opens - no need to switch the edit mode on), *Rename…* and *Remove from map* (the same actions as in the edit mode),
   *Open in NetBox* and *Copy IP address*. A location cloud and a *Map* cloud have *Open map* (in the edit mode a *Map* cloud also *Change…*).
