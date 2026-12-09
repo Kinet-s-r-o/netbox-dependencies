@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.test import Client
 
-from dcim.models import Region, Site
+from dcim.models import Device, Region, Site
 from ipam.models import IPAddress
 from netbox_dependencies.graph_data import build_graph, build_sidebar
 from netbox_dependencies.models import CustomMap, Dependency, TopologyDevice
@@ -79,6 +79,15 @@ class TopologyTests(Base):
         graph = build_graph(map_id=custom.pk)
         self.assertEqual({n['data']['label'] for n in graph['nodes'] if not n['data']['cloud']}, {'sw1'})
         self.assertEqual([n['data']['id'] for n in graph['nodes'] if n['data']['cloud']], [f"x{self.devs['core'].site_id}"])     # its links now lead to a cloud
+
+    def test_a_cloud_lists_its_linked_devices_for_the_hover_card(self):
+        far_site = Site.objects.create(name='Far', slug='far')
+        for name in ('zeta', 'alpha'):
+            device = Device.objects.create(name=name, site=far_site, device_type=self.devs['core'].device_type, role=self.devs['core'].role)
+            Dependency.objects.create(upstream=self.devs['core'], downstream=device)
+        cloud = next(n['data'] for n in build_graph(site_id=self.devs['core'].site_id)['nodes'] if n['data'].get('cloud'))
+        self.assertEqual([name for _pk, name in cloud['member_list']], ['alpha', 'zeta'])
+        self.assertEqual(cloud['info'], '2 linked')
 
     def test_poller_targets_include_added_devices(self):
         ip = IPAddress.objects.create(address='10.1.1.1/24')

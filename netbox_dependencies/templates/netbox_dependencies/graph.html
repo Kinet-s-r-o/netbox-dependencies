@@ -22,6 +22,19 @@
     .dep-leg-row .dot { display: inline-block; width: 16px; height: 16px; border-radius: 4px; }
     #dep-ctx { position: fixed; z-index: 1080; min-width: 200px; }
     #dep-ctx .dropdown-item svg { flex: 0 0 38px; }
+    /* the right-click menu: the head and the rows look like the popup of a click */
+    #dep-ctx { min-width: 250px; max-width: 330px; padding: 0 0 .3rem; overflow: hidden; border-radius: 12px;
+               border: 1px solid var(--tblr-border-color, #d0d7e2); box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+    #dep-ctx .dc-head { padding: .8rem .9rem .7rem; border-bottom: 1px solid var(--tblr-border-color, #e6e9ef); margin-bottom: .3rem; }
+    #dep-ctx .dc-title a { font-size: .98rem; cursor: default; }
+    #dep-ctx .dropdown-divider { margin: .3rem 0; border-top-color: var(--tblr-border-color, #e6e9ef); }
+    #dep-ctx .dropdown-item { padding: .5rem .9rem; font-size: .86rem; gap: .65rem !important; }
+    #dep-ctx .dropdown-item > i.mdi { font-size: 1.2rem; line-height: 1; color: var(--tblr-primary, #066fd1); }
+    #dep-ctx .dropdown-item.text-danger > i.mdi { color: inherit; }
+    #dep-ctx .dropdown-item:hover { background: rgba(var(--tblr-primary-rgb, 6, 111, 209), .08); }
+    #dep-ctx .dropdown-item.text-danger:hover { background: rgba(214, 57, 57, .09); }
+    #dep-ctx .dropdown-item.disabled { opacity: .4; }
+    #dep-ctx .dropdown-item-text { padding: .4rem .9rem; }
     .dep-wrap { display: flex; align-items: flex-start; }
     #dep-side { flex: 0 0 var(--dep-side-w, 300px); min-width: 0; }
     #dep-split { flex: 0 0 14px; align-self: stretch; cursor: col-resize; position: relative; touch-action: none; }
@@ -64,7 +77,6 @@
     .dep-outage-list { position: absolute; left: 0; right: 0; top: calc(100% - .5rem); z-index: 30; max-height: 50vh; overflow: auto;
                        padding: .5rem .85rem; background: var(--tblr-bg-surface, #fff); color: var(--tblr-body-color, inherit);
                        border: 1px solid rgba(214, 57, 57, .35); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
-    .dep-stale-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
     .dep-outage-list[hidden] { display: none; }
     .dep-outage-row { padding: .1rem 0; }
     #dep-mini { position: absolute; right: 10px; bottom: 10px; border: 1px solid var(--tblr-border-color, #666);
@@ -78,28 +90,47 @@
     #dep-pop { position: absolute; z-index: 6; width: 330px; max-height: 80%; overflow: auto; padding: .75rem .9rem;
                background: var(--tblr-bg-surface, #fff); color: var(--tblr-body-color, inherit);
                border: 1px solid var(--tblr-border-color, #d0d7e2); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+    /* the card that follows the pointer over a device, a link or a cloud: the same look as the popup of a click (the dc-* rules below are shared) */
+    #dep-hover { position: absolute; z-index: 7; width: 320px; max-width: 90%; padding: 0; overflow: hidden; pointer-events: none;
+                 background: var(--tblr-bg-surface, #fff); color: var(--tblr-body-color, inherit);
+                 border: 1px solid var(--tblr-border-color, #d0d7e2); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+    #dep-hover[hidden] { display: none; }
+    #dep-hover.hv-in { animation: hv-in .12s ease-out; }
+    @keyframes hv-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { #dep-hover.hv-in { animation: none; } }
+    #dep-hover .dc-head { padding-right: .9rem; }
+    #dep-hover .dc-ico, #dep-ctx .dc-ico { flex: 0 0 38px; width: 38px; height: 38px; margin-top: .1rem; display: inline-flex; align-items: center; justify-content: center;
+                         border-radius: 50%; font-size: 1.3rem; color: #fff; background: var(--dc-c, #868e96); }
+    #dep-hover .dc-title a { cursor: default; }
+    #dep-hover .dc-state .hv-dot { margin-right: .3rem; }
+    #dep-hover .hv-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+    #dep-hover .hv-item { display: flex; align-items: center; gap: .45rem; min-width: 0; font-size: .84rem; line-height: 1.5; }
+    #dep-hover .hv-item span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #dep-hover .hv-hint { display: flex; align-items: center; gap: .35rem; margin-top: .4rem; opacity: .55; font-size: .76rem; }
+    #dep-hover .dc-notes.hv-plain { border-top: 0; padding-top: 0; }
+    #dep-hover .dc-state + .dc-state { margin-top: -.3rem; }
     /* device card */
     #dep-pop.dev { padding: 0; }
-    #dep-pop .dc-head { display: flex; gap: .7rem; align-items: flex-start; padding: .85rem 2.2rem .7rem .9rem; }
-    #dep-pop .dc-head img { flex: 0 0 38px; width: 38px; height: 38px; margin-top: .1rem; }
-    #dep-pop .dc-title { min-width: 0; flex: 1 1 auto; }
-    #dep-pop .dc-title a { display: block; font-weight: 600; font-size: 1.02rem; line-height: 1.25; color: inherit; text-decoration: none;
+    #dep-pop .dc-head, #dep-hover .dc-head, #dep-ctx .dc-head { display: flex; gap: .7rem; align-items: flex-start; padding: .85rem 2.2rem .7rem .9rem; }
+    #dep-pop .dc-head img, #dep-hover .dc-head img, #dep-ctx .dc-head img { flex: 0 0 38px; width: 38px; height: 38px; margin-top: .1rem; }
+    #dep-pop .dc-title, #dep-hover .dc-title, #dep-ctx .dc-title { min-width: 0; flex: 1 1 auto; }
+    #dep-pop .dc-title a, #dep-hover .dc-title a, #dep-ctx .dc-title a { display: block; font-weight: 600; font-size: 1.02rem; line-height: 1.25; color: inherit; text-decoration: none;
                            overflow-wrap: anywhere; }
     #dep-pop .dc-title a:hover { color: var(--tblr-primary, #066fd1); }
-    #dep-pop .dc-sub { font-size: .8rem; opacity: .65; margin-top: .1rem; }
-    #dep-pop .dc-state { margin: 0 .9rem .7rem; padding: .5rem .65rem; border-radius: 8px; font-size: .82rem; line-height: 1.35;
+    #dep-pop .dc-sub, #dep-hover .dc-sub, #dep-ctx .dc-sub { font-size: .8rem; opacity: .65; margin-top: .1rem; }
+    #dep-pop .dc-state, #dep-hover .dc-state { margin: 0 .9rem .7rem; padding: .5rem .65rem; border-radius: 8px; font-size: .82rem; line-height: 1.35;
                          border-left: 3px solid var(--dc-c, #9aa0a6); background: color-mix(in srgb, var(--dc-c, #9aa0a6) 10%, transparent); }
-    #dep-pop .dc-state strong { color: var(--dc-c, inherit); }
-    #dep-pop .dc-state .dc-muted { opacity: .7; }
-    #dep-pop .dc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem .8rem; padding: .1rem .9rem .75rem; }
-    #dep-pop .dc-fact { min-width: 0; }
-    #dep-pop .dc-fact.wide { grid-column: 1 / -1; }
-    #dep-pop .dc-fact .k { display: flex; align-items: center; gap: .25rem; font-size: .68rem; text-transform: uppercase; letter-spacing: .02em; opacity: .6; }
-    #dep-pop .dc-fact .v { font-size: .86rem; overflow-wrap: anywhere; display: flex; align-items: center; gap: .3rem; }
+    #dep-pop .dc-state strong, #dep-hover .dc-state strong { color: var(--dc-c, inherit); }
+    #dep-pop .dc-state .dc-muted, #dep-hover .dc-state .dc-muted { opacity: .7; }
+    #dep-pop .dc-facts, #dep-hover .dc-facts { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem .8rem; padding: .1rem .9rem .75rem; }
+    #dep-pop .dc-fact, #dep-hover .dc-fact { min-width: 0; }
+    #dep-pop .dc-fact.wide, #dep-hover .dc-fact.wide { grid-column: 1 / -1; }
+    #dep-pop .dc-fact .k, #dep-hover .dc-fact .k { display: flex; align-items: center; gap: .25rem; font-size: .68rem; text-transform: uppercase; letter-spacing: .02em; opacity: .6; }
+    #dep-pop .dc-fact .v, #dep-hover .dc-fact .v { font-size: .86rem; overflow-wrap: anywhere; display: flex; align-items: center; gap: .3rem; }
     #dep-pop .dc-copy { border: 0; background: none; color: inherit; opacity: .45; padding: 0 .15rem; line-height: 1; cursor: pointer; }
     #dep-pop .dc-copy:hover { opacity: .9; }
-    #dep-pop .dc-notes { padding: .55rem .9rem .7rem; border-top: 1px solid var(--tblr-border-color, #e6e9ef); font-size: .82rem; }
-    #dep-pop .dc-notes .k { font-size: .68rem; text-transform: uppercase; opacity: .6; margin-bottom: .1rem; }
+    #dep-pop .dc-notes, #dep-hover .dc-notes { padding: .55rem .9rem .7rem; border-top: 1px solid var(--tblr-border-color, #e6e9ef); font-size: .82rem; }
+    #dep-pop .dc-notes .k, #dep-hover .dc-notes .k { font-size: .68rem; text-transform: uppercase; opacity: .6; margin-bottom: .1rem; }
     #dep-pop .dc-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; padding: .6rem .7rem;
                            border-top: 1px solid var(--tblr-border-color, #e6e9ef); }
     #dep-pop .dc-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .45rem .2rem;
@@ -261,6 +292,8 @@
     #dep-selbar .btn.wide { width: auto; padding: 0 .55rem; font-size: .82rem; }
     .dep-graph-box.selecting #dep-graph { cursor: crosshair; outline: 2px dashed rgba(var(--tblr-primary-rgb, 6, 111, 209), .35); outline-offset: -2px; }
     #dep-select-toggle.active, #dep-snap-toggle.active, #dep-ip-toggle.active { background: var(--tblr-primary, #4299e1); color: #fff; }
+    .dep-stale-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .05rem .55rem; border-radius: 999px; font-size: .8rem;
+                      background: rgba(245, 159, 0, .2); border: 1px solid rgba(245, 159, 0, .55); cursor: help; }
     #dep-pop.shp { padding: .8rem .9rem .85rem; }
     #dep-empty-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: .65; z-index: 1; }
     #dep-empty-hint[hidden] { display: none; }
@@ -329,6 +362,10 @@
         <div>
           {% for c in graph.crumbs %}<a href="{{ c.url }}">{{ c.name }}</a> <span class="text-muted">›</span> {% endfor %}
           <strong>{{ graph.title }}</strong>
+          {% if graph.custom_map %}
+            <span class="badge text-bg-purple ms-2">Custom map</span>
+            {% if perms.netbox_dependencies.change_custommap %}<a href="{{ graph.custom_map.edit_url }}" class="ms-2"><i class="mdi mdi-pencil"></i> Edit devices / name</a>{% endif %}
+          {% endif %}
         </div>
         {% if graph.overview or graph.clouds_url %}
           <div class="btn-group btn-group-sm" role="group" aria-label="Level of detail">
@@ -348,14 +385,6 @@
         </div>
       {% endif %}
 
-      {% if graph.custom_map %}
-        <div class="mb-2 small">
-          <span class="badge text-bg-purple">Custom map</span>
-          {% if perms.netbox_dependencies.change_custommap %}
-            <a href="{{ graph.custom_map.edit_url }}" class="ms-2"><i class="mdi mdi-pencil"></i> Edit devices / name</a>
-          {% endif %}
-        </div>
-      {% endif %}
       {% if graph.inherited %}
         <div class="alert alert-info py-2 small mb-2" id="dep-inherited">
           {% if graph.inherited_from == 'children' %}
@@ -376,15 +405,19 @@
             <strong id="dep-count"></strong>
           </div>
           <div class="d-flex flex-wrap gap-2 align-items-center">
-            {% if not graph.overview %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-legend-btn" data-bs-toggle="modal" data-bs-target="#dep-legend-modal" title="Legend and controls"><i class="mdi mdi-help-circle-outline"></i> Legend</button>{% endif %}
-            {% if not graph.overview %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-select-toggle" title="Select several items: drag a rectangle round them (Ctrl+click adds one), then move them together or align them"><i class="mdi mdi-select-drag"></i> Select</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-ip-toggle" title="Show the IP address of the devices under their names"><i class="mdi mdi-ip-network-outline"></i> IP</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-snap-toggle" title="Snap devices to a grid when you drop them"><i class="mdi mdi-grid"></i> Snap</button>{% endif %}
-            {% if graph.copy_scope %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-copy-btn" data-bs-toggle="modal" data-bs-target="#dep-copy-modal" title="Make a custom map from this map: its devices, layout and shapes, to change as you like"><i class="mdi mdi-content-copy"></i> Copy</button>{% endif %}
+            {% if not graph.overview %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-legend-btn" data-bs-toggle="modal" data-bs-target="#dep-legend-modal" title="Legend and controls" aria-label="Legend and controls"><i class="mdi mdi-help-circle-outline"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-select-toggle" title="Select several items: drag a rectangle round them (Ctrl+click adds one), then move them together or remove them"><i class="mdi mdi-select-drag"></i> Select</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-ip-toggle" title="Show the IP address of the devices under their names"><i class="mdi mdi-ip-network-outline"></i> IP</button>{% endif %}
             {% if graph.can_edit and not graph.overview %}<button type="button" class="btn btn-sm btn-outline-primary" id="dep-edit-toggle" title="Add devices to the map and draw dependencies by dragging"><i class="mdi mdi-pencil-outline"></i> Edit</button>{% endif %}
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-fit">Fit</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-png" title="Download the whole map as a PNG image"><i class="mdi mdi-image-outline"></i> PNG</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-print" title="Print the map"><i class="mdi mdi-printer"></i></button>
+            <div class="dropdown">
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false" title="More: copy the map, download or print it" aria-label="More"><i class="mdi mdi-dots-horizontal"></i></button>
+              <div class="dropdown-menu dropdown-menu-end">
+                {% if graph.copy_scope %}<button type="button" class="dropdown-item" id="dep-copy-btn" data-bs-toggle="modal" data-bs-target="#dep-copy-modal" title="Make a custom map from this map: its devices, layout and shapes, to change as you like"><i class="mdi mdi-content-copy me-1"></i> Copy to a custom map</button>{% endif %}
+                <button type="button" class="dropdown-item" id="dep-png" title="Download the whole map as a PNG image"><i class="mdi mdi-image-outline me-1"></i> Download PNG</button>
+                <button type="button" class="dropdown-item" id="dep-print" title="Print the map"><i class="mdi mdi-printer me-1"></i> Print</button>
+              </div>
+            </div>
             <span id="dep-save-state" class="small ms-1" aria-live="polite"></span>
           </div>
         </div>
@@ -451,6 +484,7 @@
               <span class="dep-sep" aria-hidden="true"></span>
               <button type="button" class="btn btn-sm btn-ghost-primary" id="dep-add-device"><i class="mdi mdi-plus-circle-outline"></i> Add device</button>
               {% if graph.shapes_enabled %}<button type="button" class="btn btn-sm btn-ghost-primary" id="dep-add-shape" title="Add a device that is not monitored, a note or a cloud that opens another map"><i class="mdi mdi-shape-plus-outline"></i> Add shape</button>{% endif %}
+              <button type="button" class="btn btn-sm btn-ghost-secondary" id="dep-snap-toggle" title="Snap devices and shapes to a grid when you drop them"><i class="mdi mdi-grid"></i> Snap</button>
               <button type="button" class="btn btn-sm btn-ghost-secondary" id="dep-edit-help" title="How to draw links" aria-label="How to draw links"><i class="mdi mdi-help-circle-outline"></i></button>
               <span class="dep-sep" aria-hidden="true"></span>
               <button type="button" class="btn btn-sm btn-primary" id="dep-edit-done"><i class="mdi mdi-check"></i> Done</button>
@@ -543,7 +577,7 @@
             <li>Click a device: info popup next to it (description, status, IP, …). Right-click a device (long-press on a touch screen): <em>Highlight dependents</em> (everything below it; Esc or a click on empty space clears it).</li>
             <li>Double-click a device to open it. Drag devices to arrange; the layout of this map is saved automatically.</li>
             <li>Click a link for its details; right-click it (long-press on a touch screen) to set its medium (Ethernet, optical, radio, VPN, LTE / 5G, satellite) or to <strong>reverse its direction</strong> (upstream and downstream swap places; the same dependency).</li>
-            <li><strong>Select</strong> (above the graph): drag a rectangle round several items, or Ctrl+click them; they move together, and in the edit mode they can be removed from the map (after a confirmation). <strong>Copy</strong> makes a new custom map from this map (its devices, layout and shapes). <strong>IP</strong> shows the IP address of the devices under their names. <strong>Snap</strong> puts dropped devices on a grid. Esc leaves the selection.</li>
+            <li><strong>Select</strong> (above the graph): drag a rectangle round several items, or Ctrl+click them; they move together, and in the edit mode they can be removed from the map (after a confirmation). <strong>IP</strong> shows the IP address of the devices under their names. In the edit mode <strong>Snap</strong> (in the bar on the map) puts dropped devices and shapes on a grid. The <strong>⋯</strong> menu copies the map into a new custom map (its devices, layout and shapes), downloads it as a PNG or prints it. Esc leaves the selection.</li>
             <li>Search: Enter zooms to the matches, Esc clears. Filters hide devices and links by status, role, type and medium.</li>
           </ul>
         </div>
@@ -1472,7 +1506,9 @@
 
     function showCtx(edge, x, y) {
       ctx.innerHTML = '';
-      ctx.appendChild(el('h6', {class: 'dropdown-header', text: edge.source().data('label') + linkSep(edge) + edge.target().data('label')}));
+      ctx.appendChild(hvHead(hvRound(edge.data('peer') || edge.data('slink') ? 'mdi-swap-horizontal' : 'mdi-arrow-right-bold', MEDIUM_COLOR[edge.data('medium')] || MEDIUM_COLOR.unspecified),
+        edge.source().data('label') + linkSep(edge) + edge.target().data('label'),
+        [edge.data('slink') ? 'Plain line' : edge.data('peer') ? 'Peer link' : (TYPE_LABEL[edge.data('type')] || 'Dependency') + ' dependency']));
       MEDIA.forEach(function (m) {
         var item = el('button', {type: 'button', class: 'dropdown-item d-flex align-items-center gap-2' + (canSave ? '' : ' disabled')},
           [mediumSwatch(m), el('span', {text: MEDIUM_LABEL[m]})]);
@@ -1663,7 +1699,7 @@
     // ---- device info: a small popup next to the node
     var pop = document.getElementById('dep-pop');
     // hooks of the edit mode (filled in further below): the popups ask it for extra buttons
-    var depEdit = {on: false, nodeButtons: function () { return []; }, edgeButtons: function () { return []; }, itemButtons: function () { return []; },
+    var depEdit = {on: false, picking: false, nodeActions: function () { return []; }, quickLink: null, nodeButtons: function () { return []; }, edgeButtons: function () { return []; }, itemButtons: function () { return []; },
                    shapeButtons: function () { return []; }, editShape: null, sync: function () {},
                    bulkRemovable: function () { return {items: [], skipped: 0}; }, bulkRemove: function () { return Promise.resolve(); }};
     var detailNode = null;
@@ -2059,7 +2095,7 @@
     }
     if (snapBtn) { snapBtn.addEventListener('click', function () { snapOn = !snapOn; lsSet('depSnap', snapOn ? '1' : '0'); paintSnap(); }); }
     cy.on('dragfree', 'node', function (evt) {
-      if (!snapOn) { return; }
+      if (!snapOn || !depEdit.on) { return; }                 // the grid is a tool of the edit mode
       snapNodes(evt.target.selected() ? cy.nodes(':selected') : evt.target);
     });
     document.addEventListener('keydown', function (ev) {
@@ -2117,7 +2153,7 @@
 
     // left click = device info (a cloud opens its map)
     cy.on('tap', 'node', function (evt) {
-      if (justHeld() || selectMode) { return; }         // the release of a long-press; in the select mode a click only selects
+      if (justHeld() || selectMode || depEdit.picking) { return; }         // the release of a long-press; in the select mode a click only selects; picking the other end of a new link
       var node = evt.target;
       if (node.data('external') && !depEdit.on) { window.location.href = node.data('map_url'); return; }     // while editing a click only selects it
       if (node.data('skind') === 'map' && node.data('map_url') && !depEdit.on) { window.location.href = node.data('map_url'); return; }
@@ -2171,38 +2207,77 @@
       summary.innerHTML = '';
       summary.appendChild(bar);
     }
-    function showNodeCtx(node, x, y) {
-      ctx.innerHTML = '';
-      ctx.appendChild(el('h6', {class: 'dropdown-header', text: node.data('label')}));
-      var active = highlighted === node.id();
-      var count = dependentsOf(node).length;
-      var item = el('button', {type: 'button', class: 'dropdown-item d-flex align-items-center gap-2' + (count || active ? '' : ' disabled')},
-        [el('i', {class: 'mdi ' + (active ? 'mdi-eye-off-outline' : 'mdi-file-tree-outline')}),
-         el('span', {text: active ? 'Clear highlight' : 'Highlight dependents'}),
-         el('span', {class: 'badge bg-secondary-lt ms-auto', text: String(count)})]);
-      if (count || active) {
-        item.addEventListener('click', function () { hideCtx(true); if (active) { clearHighlight(); } else { highlightDependents(node); } });
-      }
-      ctx.appendChild(item);
+    function ctxItem(icon, label, onClick, opts) {
+      opts = opts || {};
+      var tag = opts.href ? 'a' : 'button', attrs = {class: 'dropdown-item d-flex align-items-center gap-2' + (opts.disabled ? ' disabled' : '') + (opts.danger ? ' text-danger' : ''), title: opts.title || null};
+      if (opts.href) { attrs.href = opts.href; } else { attrs.type = 'button'; }
+      var item = el(tag, attrs, [el('i', {class: 'mdi ' + icon}), el('span', {text: label})].concat(opts.badge === undefined ? [] : [el('span', {class: 'badge bg-secondary-lt ms-auto', text: String(opts.badge)})]));
+      if (!opts.disabled && onClick) { item.addEventListener('click', function () { hideCtx(true); onClick(); }); }
+      return item;
+    }
+    function placeCtx(x, y) {
       ctx.style.left = '0px'; ctx.style.top = '0px';
       ctx.classList.add('show');
       var w = ctx.offsetWidth, h = ctx.offsetHeight;
       ctx.style.left = Math.max(4, Math.min(x, document.documentElement.clientWidth - w - 4)) + 'px';
       ctx.style.top = Math.max(4, Math.min(y, document.documentElement.clientHeight - h - 4)) + 'px';
     }
+    function copyText(text) {
+      var done = function () { floatToast({text: 'Copied ' + text, icon: 'mdi-content-copy', timeout: 3000}); };
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); return; }
+      var t = el('textarea'); t.value = text; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Could not copy.'); }
+      t.remove();
+    }
+    function showNodeCtx(node, x, y) {
+      var d = node.data();
+      ctx.innerHTML = '';
+      ctx.appendChild(hvHead(el('img', {src: badgeUri(d.icon, effState(node)), alt: ''}), d.label, [[d.role, d.dtype].filter(Boolean).join(' · ') || 'Device', d.renamed ? 'NetBox name: ' + d.devname : '']));
+      var active = highlighted === node.id();
+      var count = dependentsOf(node).length;
+      ctx.appendChild(ctxItem(active ? 'mdi-eye-off-outline' : 'mdi-file-tree-outline', active ? 'Clear highlight' : 'Highlight dependents',
+        function () { if (active) { clearHighlight(); } else { highlightDependents(node); } },
+        {disabled: !(count || active), badge: count, title: 'Everything below this device, also through other devices'}));
+      if (depEdit.quickLink) {
+        ctx.appendChild(el('div', {class: 'dropdown-divider'}));
+        ctx.appendChild(ctxItem('mdi-arrow-down-bold-box-outline', 'Add dependent…', function () { depEdit.quickLink(node, false); }, {title: 'Click the device that depends on this one'}));
+        ctx.appendChild(ctxItem('mdi-arrow-up-bold-box-outline', 'Add parent…', function () { depEdit.quickLink(node, true); }, {title: 'Click the device this one depends on'}));
+        depEdit.nodeActions(node).forEach(function (a) {
+          ctx.appendChild(ctxItem(a.icon, a.label, a.run, {disabled: a.disabled, danger: a.danger, title: a.title}));
+        });
+      }
+      ctx.appendChild(el('div', {class: 'dropdown-divider'}));
+      if (d.url) { ctx.appendChild(ctxItem('mdi-open-in-new', 'Open in NetBox', null, {href: d.url})); }
+      if (d.ip) { ctx.appendChild(ctxItem('mdi-content-copy', 'Copy IP address', function () { copyText(d.ip); }, {title: d.ip})); }
+      placeCtx(x, y);
+    }
+    // a cloud of another location, and the Map shape: open that map (in the edit mode a shape can also be changed)
+    function showCloudCtx(node, x, y) {
+      var d = node.data();
+      ctx.innerHTML = '';
+      ctx.appendChild(hvHead(hvRound('mdi-cloud-outline', COLORS[d.state] || COLORS.none), d.label, [d.shape ? (d.skind === 'map' ? 'Map' : 'Shape') : 'Another location']));
+      if (d.map_url) { ctx.appendChild(ctxItem('mdi-map-outline', 'Open map', null, {href: d.map_url})); }
+      if (d.shape && depEdit.on && depEdit.editShape) { ctx.appendChild(ctxItem('mdi-pencil-outline', 'Change…', function () { depEdit.editShape(node); })); }
+      if (!ctx.querySelector('.dropdown-item')) { return; }
+      placeCtx(x, y);
+    }
+    function openNodeCtx(node, x, y) {
+      var d = node.data();
+      if (d.external || d.skind === 'map') { showCloudCtx(node, x, y); }
+      else if (d.shape) { if (depEdit.on) { showCloudCtx(node, x, y); } }
+      else { showNodeCtx(node, x, y); }
+    }
     // right click on a device = its menu
     cy.on('cxttap', 'node', function (evt) {
-      var node = evt.target;
-      if (node.data('external') || node.data('shape')) { return; }
       var oe = evt.originalEvent || {};
-      showNodeCtx(node, oe.clientX || 0, oe.clientY || 0);
+      openNodeCtx(evt.target, oe.clientX || 0, oe.clientY || 0);
     });
     cy.on('taphold', 'node', function (evt) {           // touch screens have no right click: a long-press opens the same menu
       var node = evt.target;
-      if (!isTouch(evt) || node.data('external') || node.data('shape')) { return; }
+      if (!isTouch(evt)) { return; }
       var pt = clientPoint(evt);
       ctxHoldAt = Date.now();
-      showNodeCtx(node, pt.x, pt.y);
+      openNodeCtx(node, pt.x, pt.y);
     });
     // Esc: the first press closes an open menu, the next one clears the highlight (capture: runs before the menu's own Esc handler)
     document.addEventListener('keydown', function (ev) {
@@ -2215,22 +2290,150 @@
       if (d.shape) { if (depEdit.on && depEdit.editShape) { depEdit.editShape(evt.target); } return; }      // a shape has no page: in edit mode it opens its dialog
       window.location.href = d.external ? d.map_url : d.url;
     });
-    cy.on('mouseover', 'node', function (evt) {
-      var d = evt.target.data();
-      if (d.shape && d.skind === 'map') {
-        cy.container().title = d.map_url ? 'Map ' + (d.target_name || d.label) + ' · ' + d.info + (depEdit.on ? '' : ' — click to open it') : 'The map this shape opened no longer exists';
-        return;
+    // ---- the hover card (instead of the browser's tooltip): what a device, a link or a cloud is, at a glance
+    var hover = el('div', {id: 'dep-hover', role: 'tooltip'});
+    hover.hidden = true;
+    pop.parentNode.appendChild(hover);
+    var hoverTimer = null, hoverTarget = null, hoverPos = {x: 0, y: 0};
+    function hvDot(color) { var s = el('span', {class: 'hv-dot'}); s.style.background = color; return s; }
+    function hvIcon(name) { return el('i', {class: 'mdi ' + name}); }
+    function hvShort(text, max) { text = (text || '').trim(); return text.length > max ? text.slice(0, max) + ' …' : text; }
+    function hvHead(icon, title, subs) {
+      return el('div', {class: 'dc-head'}, [icon, el('div', {class: 'dc-title'}, [el('a', {text: title})].concat((subs || []).filter(Boolean).map(function (t) { return el('div', {class: 'dc-sub', text: t}); })))]);
+    }
+    function hvRound(mdi, color) { var i = el('span', {class: 'dc-ico'}, [hvIcon(mdi)]); i.style.setProperty('--dc-c', color || '#868e96'); return i; }
+    function hvState(color, strong, rest, muted) {      // the tinted box of the click popup
+      var box = el('div', {class: 'dc-state'}, [el('strong', {text: strong})].concat(rest ? [document.createTextNode(' ' + rest)] : []));
+      box.style.setProperty('--dc-c', color);
+      if (muted) { box.appendChild(el('div', {class: 'dc-muted', text: muted})); }
+      return box;
+    }
+    function hvFact(icon, label, value, wide) {
+      return el('div', {class: 'dc-fact' + (wide ? ' wide' : '')}, [el('div', {class: 'k'}, [hvIcon(icon), label]), el('div', {class: 'v'}, [document.createTextNode(value)])]);
+    }
+    function hvNotes(label, children, plain) {
+      var box = el('div', {class: 'dc-notes' + (plain ? ' hv-plain' : '')}, label ? [el('div', {class: 'k', text: label})] : []);
+      children.forEach(function (c) { box.appendChild(c); });
+      return box;
+    }
+    function hvHint(text) { return el('div', {class: 'hv-hint'}, [hvIcon('mdi-cursor-default-click-outline'), el('span', {text: text})]); }
+    function duration(iso) { var t = ago(iso); return t === 'just now' ? t : t.replace(' ago', ''); }
+    function memberState(id) { return liveSuppressed[id] ? 'up' : (liveStates[id] ? liveStates[id][0] : 'none'); }
+    function stateCounts(ids) {                  // "1 down · 2 up" of the devices of a cloud, as the last status refresh saw them
+      var counts = {}, parts = [];
+      ids.forEach(function (id) { var s = memberState(id); counts[s] = (counts[s] || 0) + 1; });
+      ['down', 'unknown', 'up', 'none'].forEach(function (k) { if (counts[k]) { parts.push(counts[k] + ' ' + (STATE_LABEL[k] || k).toLowerCase()); } });
+      return parts.join(' · ');
+    }
+    function worstColor(ids) {
+      var order = ['down', 'unknown', 'up', 'none'], seen = {};
+      ids.forEach(function (id) { seen[memberState(id)] = true; });
+      return COLORS[order.filter(function (x) { return seen[x]; })[0] || 'none'];
+    }
+    function deviceCard(n) {
+      var d = n.data(), st = effState(n), staleNow = !d.suppressed && d.stale, rest = '', muted = '';
+      var label = staleNow ? 'Stale' : (STATE_LABEL[st] || 'Affected (simulation)');
+      var color = staleNow ? '#f59f00' : (COLORS[st] || COLORS.none);
+      if (staleNow) { rest = '· no update from ' + (d.source || 'its source') + (d.checked ? ' for ' + duration(d.checked) : ''); muted = 'The real state is not known: the last status is too old.'; }
+      else if (d.suppressed) { rest = '· ' + (d.suppressed.reason || 'no reason given'); muted = (d.suppressed.until ? 'until ' + new Date(d.suppressed.until).toLocaleString() : 'until resumed'); }
+      else if (st === 'down' && d.since) { rest = '· ' + (duration(d.since) === 'just now' ? 'just now' : 'for ' + duration(d.since)); }
+      else if (d.source) { rest = '· ' + d.source + (d.since ? ', ' + ago(d.since) : ''); }
+      var badge = el('img', {src: badgeUri(d.icon, effState(n)), alt: ''});
+      var kids = [hvHead(badge, d.label, [[d.role, d.dtype].filter(Boolean).join(' · ') || 'Device', d.renamed ? 'NetBox name: ' + d.devname : ''])];
+      kids.push(hvState(color, label, rest, muted));
+      var facts = [hvFact('mdi-ip-network-outline', 'IP', d.ip || '—'), hvFact('mdi-map-marker-outline', 'Site', d.site || '—'),
+                   hvFact('mdi-arrow-up-bold-outline', 'Depends on', String(d.ups || 0)), hvFact('mdi-arrow-down-bold-outline', 'Dependents', String(d.downs || 0))];
+      if (d.peers) { facts.push(hvFact('mdi-link-variant', 'Peer links', String(d.peers))); }
+      if (d.location) { facts.push(hvFact('mdi-office-building-outline', 'Location', d.location)); }
+      kids.push(el('div', {class: 'dc-facts'}, facts));
+      if (d.description) { kids.push(hvNotes('Description', [el('div', {text: hvShort(d.description, 160)})])); }
+      return {kids: kids};
+    }
+    function cloudCard(n) {
+      var d = n.data(), ids = (d.member_list || []).map(function (m) { return m[0]; });
+      var color = liveStates ? worstColor(ids) : (COLORS[d.state] || COLORS.none);
+      var kids = [hvHead(hvRound('mdi-cloud-outline', color), d.label, ['Another location · ' + d.info])];
+      if (liveStates && ids.length) { kids.push(hvState(color, stateCounts(ids), '', '')); }
+      var items = (d.member_list || []).slice(0, 4).map(function (m) {
+        return el('div', {class: 'hv-item'}, [hvDot(liveStates ? (COLORS[memberState(m[0])] || COLORS.none) : COLORS.none), el('span', {text: m[1]})]);
+      });
+      if ((d.member_list || []).length > 4) { items.push(el('div', {class: 'dc-sub', text: '+ ' + (d.member_list.length - 4) + ' more'})); }
+      items.push(hvHint(depEdit.on ? 'Click to select it, drag to move it' : 'Click to open its map'));
+      kids.push(hvNotes('Devices', items));
+      return {kids: kids};
+    }
+    function shapeCard(n) {
+      var d = n.data();
+      if (d.skind === 'map') {
+        var ids = d.members || [], color = d.map_url && liveStates ? worstColor(ids) : (COLORS[d.state] || COLORS.none);
+        var kids = [hvHead(hvRound('mdi-cloud-outline', color), d.label, ['Map' + (d.target_name && d.target_name !== d.label ? ' · ' + d.target_name : '') + (d.map_url ? ' · ' + d.info : '')])];
+        if (!d.map_url) { kids.push(hvState('#d63939', 'Missing', '· the map this cloud opened no longer exists.')); return {kids: kids}; }
+        if (liveStates && ids.length) { kids.push(hvState(color, stateCounts(ids), '', '')); }
+        kids.push(hvNotes('', [hvHint(depEdit.on ? 'Click to change it' : 'Click to open it')], true));
+        return {kids: kids};
       }
-      if (d.shape) { cy.container().title = d.text || ''; return; }
-      if (d.cloud) { cy.container().title = 'Location ' + d.label + ' · ' + d.info + ' — click to open its map'; return; }
-      var lines = [d.label + (d.renamed ? ' (' + d.devname + ')' : '') + (d.site ? ' · ' + d.site : '') + (d.role ? ' · ' + d.role : '') + ' · ' + d.state];
-      if (d.description) { lines.push('', d.description); }
-      if (d.comments) {                       // the notes of the device, shortened for a tooltip
-        var notes = d.comments.replace(/\s+\n/g, '\n').trim();
-        lines.push('', notes.length > 400 ? notes.slice(0, 400) + ' …' : notes);
+      var c = shapeColors(d.color || 'gray');
+      return {kids: [hvHead(hvRound(d.skind === 'note' ? 'mdi-note-text-outline' : 'mdi-shape-outline', c.line), d.skind === 'note' ? 'Note' : 'Device (not monitored)', []),
+                     hvNotes('', [el('div', {text: hvShort(d.text, 300)})], true)]};
+    }
+    function mediumState(medium) {
+      var color = MEDIUM_COLOR[medium] || MEDIUM_COLOR.unspecified;
+      return hvState(color, MEDIUM_LABEL[medium] || medium, '', '');
+    }
+    function edgeCard(e) {
+      var d = e.data(), color = MEDIUM_COLOR[d.medium] || MEDIUM_COLOR.unspecified;
+      if (d.slink) {
+        var line = [hvHead(hvRound('mdi-vector-line', color), e.source().data('label') + ' — ' + e.target().data('label'), ['Plain line']), mediumState(d.medium)];
+        if (d.label_text) { line.push(hvNotes('Label', [el('div', {text: d.label_text})])); }
+        return {kids: line};
       }
-      cy.container().title = lines.join('\n');
+      var arrow = d.peer ? ' ↔ ' : ' → ', icon = hvRound(d.peer ? 'mdi-swap-horizontal' : 'mdi-arrow-right-bold', color);
+      if (d.merged) {
+        var items = d.items.slice(0, 4).map(function (i) {
+          return el('div', {class: 'hv-item'}, [hvDot(MEDIUM_COLOR[i.medium] || MEDIUM_COLOR.unspecified), el('span', {text: i.from_name + (i.peer ? ' ↔ ' : ' → ') + i.to_name})]);
+        });
+        if (d.items.length > 4) { items.push(el('div', {class: 'dc-sub', text: '+ ' + (d.items.length - 4) + ' more'})); }
+        items.push(hvHint('Click to list them'));
+        return {kids: [hvHead(icon, e.source().data('label') + arrow + e.target().data('label'), [d.count + ' links']), hvNotes('Links', items)]};
+      }
+      var kids = [hvHead(icon, d.from_name + arrow + d.to_name, [d.peer ? 'Peer link: equal devices' : (TYPE_LABEL[d.type] || d.type) + ' dependency']), mediumState(d.medium)];
+      if (d.affected) { kids.push(hvState('#d63939', 'Affected', '· the upstream end is down.', '')); }
+      if (d.description) { kids.push(hvNotes('Description', [el('div', {text: hvShort(d.description, 160)})])); }
+      return {kids: kids};
+    }
+    function placeHover() {
+      var box = cy.container(), w = hover.offsetWidth, h = hover.offsetHeight, x = hoverPos.x + 16, y = hoverPos.y + 16;
+      if (x + w > box.clientWidth - 8) { x = hoverPos.x - w - 16; }
+      if (y + h > box.clientHeight - 8) { y = hoverPos.y - h - 16; }
+      hover.style.left = Math.max(8, x) + 'px'; hover.style.top = Math.max(8, y) + 'px';
+    }
+    function hideHover() {
+      clearTimeout(hoverTimer);
+      hover.hidden = true;
+      if (hoverTarget && hoverTarget.isEdge()) { hoverTarget.removeClass('hl'); }
+      hoverTarget = null;
+    }
+    function showHover() {
+      var t = hoverTarget;
+      if (!t || t.removed()) { return; }
+      var d = t.data(), card = t.isEdge() ? edgeCard(t) : d.shape ? shapeCard(t) : d.cloud ? cloudCard(t) : deviceCard(t);
+      hover.innerHTML = '';
+      card.kids.forEach(function (k) { hover.appendChild(k); });
+      var wasHidden = hover.hidden;
+      hover.hidden = false;
+      if (wasHidden) { hover.classList.remove('hv-in'); void hover.offsetWidth; hover.classList.add('hv-in'); }      // a short fade-in, not again while it only follows the pointer
+      placeHover();
+      if (t.isEdge()) { t.addClass('hl'); }
+    }
+    cy.on('mouseover', 'node, edge', function (evt) {
+      if (isTouch(evt)) { return; }                        // a touch screen has no hover: a tap opens the details
+      hideHover();
+      hoverTarget = evt.target; hoverPos = evt.renderedPosition;
+      hoverTimer = setTimeout(showHover, 150);
     });
+    cy.on('mousemove', 'node, edge', function (evt) { hoverPos = evt.renderedPosition; if (!hover.hidden) { placeHover(); } });
+    cy.on('mouseout', 'node, edge', hideHover);
+    cy.on('grab drag tapstart pan zoom cxttap', hideHover);
 
     // ---- live status and notifications
     var liveDot = document.getElementById('dep-live-dot');
@@ -2262,21 +2465,21 @@
     function renderOutages(roots) {
       outagesBox.innerHTML = '';
       document.title = roots.length ? '(' + roots.length + '!) ' + originalTitle : originalTitle;
+      // one line: the outages (or "No outages") and, when a source has stopped reporting (e.g. the Zabbix sync has not run), a chip for it
+      // instead of a map full of grey devices
+      var stale = null;
       if (staleSources.length) {
-        // a source that stopped reporting (e.g. the Zabbix sync has not run): one warning instead of a map full of grey devices
-        var warn = el('div', {class: 'alert alert-warning py-2 px-3 mb-2 dep-stale-line'}, [el('i', {class: 'mdi mdi-clock-alert-outline'})]);
-        staleSources.forEach(function (src, i) {
-          if (i) { warn.appendChild(document.createTextNode(' · ')); }
-          warn.appendChild(el('strong', {text: src.label}));
-          warn.appendChild(document.createTextNode(': no status update for ' + ago(src.last_checked).replace(' ago', '') +
-            ' (' + src.devices + (src.devices === 1 ? ' device' : ' devices') + ' shown as stale)'));
-        });
-        warn.appendChild(el('span', {class: 'text-muted small ms-auto', text: 'Check the sync / the poller.'}));
-        outagesBox.appendChild(warn);
+        var total = staleSources.reduce(function (sum, src) { return sum + (src.devices || 0); }, 0);
+        stale = el('span', {class: 'dep-stale-chip', title: staleSources.map(function (src) {
+          return src.label + ': no status update for ' + ago(src.last_checked).replace(' ago', '') + ' (' + src.devices + (src.devices === 1 ? ' device' : ' devices') + ' shown as stale)';
+        }).join('\n') + '\nCheck the sync / the poller.'}, [el('i', {class: 'mdi mdi-clock-alert-outline'}),
+          'Stale: ' + staleSources.map(function (src) { return src.label + ' ' + ago(src.last_checked).replace(' ago', ''); }).join(' · ') +
+          ' · ' + total + (total === 1 ? ' device' : ' devices')]);
       }
       if (!roots.length) {
-        var ok = el('div', {class: 'alert alert-success py-2 px-3 mb-2 d-flex flex-wrap align-items-center gap-2'},
+        var ok = el('div', {class: 'alert ' + (stale ? 'alert-warning' : 'alert-success') + ' py-2 px-3 mb-2 d-flex flex-wrap align-items-center gap-2'},
                     [el('i', {class: 'mdi mdi-check-circle-outline'}), el('span', {text: 'No outages'})]);
+        if (stale) { ok.appendChild(stale); }
         if (data.live_url) { ok.appendChild(el('a', {class: 'ms-auto small', href: data.live_url, text: 'Live outages →'})); }
         outagesBox.appendChild(ok);
         return;
@@ -2305,6 +2508,7 @@
         toggle.addEventListener('click', function () { list.hidden = !list.hidden; });
         bar.appendChild(toggle);
       }
+      if (stale) { bar.appendChild(stale); }
       if (data.live_url) { bar.appendChild(el('a', {class: 'ms-auto small', href: data.live_url, text: 'Live outages →'})); }
       here.concat(elsewhere).forEach(function (r) {
         var onMap = cy.getElementById('d' + r.id).length > 0, row = el('div', {class: 'dep-outage-row'});
@@ -2322,8 +2526,10 @@
       outagesBox.appendChild(bar);
       outagesBox.appendChild(list);
     }
+    var liveStates = null, liveSuppressed = {};        // the last states of all devices (the hover card of a cloud counts them)
     function applyLive(res) {
       var suppressedNow = res.suppressed || {};        // devices that are out of the outage analysis right now
+      liveStates = res.states || {}; liveSuppressed = suppressedNow;
       var rootIds = {};
       res.roots.forEach(function (r) { rootIds[r.id] = r; });
       var wentDown = [];
@@ -3173,31 +3379,61 @@
         input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { submit(); } });
         input.focus(); input.select();
       }
-      depEdit.nodeButtons = function (node) {
-        var btns = [];
-        if (depEdit.on && fromCustomMap && data.can_edit && data.device_label_api) {
-          var rn = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary', title: 'Give the device its own name on the custom maps'},
-                      [el('i', {class: 'mdi mdi-rename-box'}), ' Rename']);
-          rn.addEventListener('click', function () { openRenamePop(node); });
-          btns.push(rn);
+      // what can be done with a device, as descriptors: the buttons of its popup (edit mode) and the items of its right-click menu use the same ones
+      function removeFromMap(node, linked) {
+        apiSend('DELETE', data.topology_url + node.data('devid') + '/?scope=' + encodeURIComponent(data.scope)).then(function () {
+          if (linked) { window.location.reload(); return; }                // its links now lead to a cloud: draw the map again
+          cy.remove(node); showDetail(null); updateCount(); scheduleSave();
+        }).catch(function (err) { toast('Could not remove the device (' + err.message + ').'); });
+      }
+      depEdit.nodeActions = function (node) {
+        var out = [];
+        if (fromCustomMap && data.can_edit && data.device_label_api) {
+          out.push({key: 'rename', icon: 'mdi-rename-box', label: 'Rename…', btn: ' Rename', title: 'Give the device its own name on the custom maps', run: function () { openRenamePop(node); }});
         }
-        if (!depEdit.on || !data.can_delete || (!fromCustomMap && !node.data('topo'))) { return btns; }
-        var linked = hasLinks(node.data()), blocked = linked && !fromCustomMap;
-        var b = el('button', {type: 'button', class: 'btn btn-sm btn-outline-danger', disabled: blocked ? 'disabled' : null,
-                               title: blocked ? 'Delete its links first' : fromCustomMap ? 'Take the device off this custom map (its links stay)' : 'Take the device off the map again'},
-                   [el('i', {class: 'mdi mdi-close'}), ' Remove from map']);
-        if (!blocked) {
-          b.removeAttribute('disabled');
-          b.addEventListener('click', function () {
-            apiSend('DELETE', data.topology_url + node.data('devid') + '/?scope=' + encodeURIComponent(data.scope)).then(function () {
-              if (linked) { window.location.reload(); return; }                // its links now lead to a cloud: draw the map again
-              cy.remove(node); showDetail(null); updateCount(); scheduleSave();
-            }).catch(function (err) { toast('Could not remove the device (' + err.message + ').'); });
-          });
-        } else { b.setAttribute('disabled', 'disabled'); }
-        btns.push(b);
-        return btns;
+        if (data.can_delete && (fromCustomMap || node.data('topo'))) {
+          var linked = hasLinks(node.data()), blocked = linked && !fromCustomMap;
+          out.push({key: 'remove', icon: 'mdi-close', label: 'Remove from map', btn: ' Remove from map', danger: true, disabled: blocked,
+                    title: blocked ? 'Delete its links first' : fromCustomMap ? 'Take the device off this custom map (its links stay)' : 'Take the device off the map again',
+                    run: function () { removeFromMap(node, linked); }});
+        }
+        return out;
       };
+      depEdit.nodeButtons = function (node) {
+        if (!depEdit.on) { return []; }
+        return depEdit.nodeActions(node).map(function (a) {
+          var b = el('button', {type: 'button', class: 'btn btn-sm ' + (a.danger ? 'btn-outline-danger' : 'btn-outline-secondary'), title: a.title}, [el('i', {class: 'mdi ' + a.icon}), a.btn]);
+          if (a.disabled) { b.setAttribute('disabled', 'disabled'); } else { b.addEventListener('click', a.run); }
+          return b;
+        });
+      };
+      // "Add dependent / parent" from the right-click menu: pick the other device with one click (no need to switch the edit mode on first)
+      var pickFrom = null, pickAsParent = false, pickToast = null;
+      function endPick() {
+        if (!pickFrom) { return; }
+        pickFrom.removeClass('edit-target'); cy.nodes().removeClass('edit-target');
+        pickFrom = null; depEdit.picking = false;
+        cy.container().style.cursor = '';
+        if (pickToast) { var x = pickToast.querySelector('.dep-toast-close'); if (x) { x.click(); } pickToast = null; }
+      }
+      depEdit.quickLink = function (from, asParent) {
+        endPick(); closeLinkPop(); showDetail(null);
+        pickFrom = from; pickAsParent = !!asParent; depEdit.picking = true;
+        from.addClass('edit-target');
+        cy.container().style.cursor = 'crosshair';
+        pickToast = floatToast({text: asParent ? 'Click the device that ' + from.data('label') + ' depends on (Esc cancels).' : 'Click the device that depends on ' + from.data('label') + ' (Esc cancels).',
+                                icon: 'mdi-vector-line', timeout: 120000, action: endPick, label: 'Cancel'});
+      };
+      cy.on('tap', 'node', function (evt) {
+        if (!pickFrom) { return; }
+        var target = evt.target, from = pickFrom;
+        if (target.id() === from.id() || target.data('cloud')) { return; }
+        endPick();
+        var pt = evt.renderedPosition;
+        if (pickAsParent) { openLinkPop(target, from, pt, false); } else { openLinkPop(from, target, pt, false); }
+      });
+      cy.on('tap', function (evt) { if (evt.target === cy) { endPick(); } });
+      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && pickFrom) { endPick(); } });
     }
 
     // ---- opened from a notification (?focus=<device>&impact=1): simulate that outage and frame the affected part of the map

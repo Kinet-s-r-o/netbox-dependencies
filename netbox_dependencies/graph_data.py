@@ -488,6 +488,7 @@ def build_graph(site_id=None, region_id=None, device_id=None, focus_id=None, map
             'id': f'x{site_pk}',
             'label': site.name,
             'info': f'{len(members)} linked' + (f' · {down_count} down' if down_count else ''),
+            'member_list': [[m, devices[m].name or f'#{m}'] for m in sorted(members, key=lambda i: (devices[i].name or '').lower())][:40],
             'site': site.name,
             'state': cloud_state,
             'external': True,

@@ -1,6 +1,19 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **Right-click menu of a device is a quick edit menu.** Besides *Highlight dependents* it has *Add dependent…* and *Add parent…* (click the other
+  device, the usual new-link dialog opens - no need to switch the edit mode on), *Rename…* and *Remove from map* (the same actions as in the edit mode),
+  *Open in NetBox* and *Copy IP address*. A location cloud and a *Map* cloud have *Open map* (in the edit mode a *Map* cloud also *Change…*).
+- **Hover cards.** Pointing at a device, a link or a cloud shows a card at once (the browser tooltip came after about a second, was plain text
+  and ignored the dark theme). A device: names (also the NetBox name of a renamed one), role · model, the coloured state with its duration and
+  source (*Down for 12 min*, *Stale - no update from icmp for 17 d*, *Suppressed - reason, until*), IP, site, links, description. A link: both
+  ends, type, medium, description and *the upstream end is down* when it is affected; a merged link lists its links. A location cloud: the number
+  of linked devices by state and the first names. A *Map* cloud: the state counts of that map. The cards have the look of the popup of a click (state box, facts in two
+  columns, description). Nothing is shown on touch screens.
+- **Tidier header of the graph.** The buttons above the graph are *?* (legend), *Select*, *IP*, *Edit*, *Fit* and a *⋯* menu with *Copy to a custom
+  map*, *Download PNG* and *Print*. *Snap* moved into the bar of the edit mode (the grid is only used while editing). The outage line and the
+  warning about a source that stopped reporting are one line now (*No outages* / the outages and a *Stale: Zabbix 29 d · …* chip with the details
+  in its tooltip), and the *Custom map* badge with *Edit devices / name* sits in the breadcrumb row.
 - **Copy a map into a custom map.** The *Copy* button above the map of a location, a region or a custom map makes a new custom map from it:
   the devices on it (the clouds of other locations are drawn by the custom map itself), their layout as it is drawn now and the shapes with their
   lines. The original is not changed; the copy has a fixed list of devices. Opens the new map afterwards. With a custom map it duplicates the map.

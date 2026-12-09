@@ -48,10 +48,14 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
   analysis**, are never counted as devices and are shown only on the map where they were drawn (a site, a region, *All* or a custom map).
 - **Selecting several items:** *Select* (above the graph) turns the drag on empty space into a selection rectangle (Ctrl+click adds one item);
   the selected items move together and, in the edit mode, a bar offers to remove them from the map after a confirmation (shapes and
-  devices without links). *Snap* puts dropped devices and shapes on a grid. Esc leaves the selection.
-- **Copy a map into a custom map:** the *Copy* button above the map of a location, a region or a custom map makes a new custom map from it - its
+  devices without links). In the edit mode *Snap* (in the bar on the map) puts dropped devices and shapes on a grid. Esc leaves the selection.
+- **Copy a map into a custom map:** the *⋯* menu above the map of a location, a region or a custom map (*Copy to a custom map*) makes a new custom map from it - its
   devices, the layout as drawn now and the shapes with their lines - to change as you like (the original is not touched, devices that come to
   it later are not added). With a custom map it duplicates the map.
+- **Hover cards:** pointing at a device, a link or a cloud shows a card at the pointer at once instead of the slow browser tooltip - a device: names,
+  role, the coloured state with how long and from which source, IP, site, number of links, description; a link: the two ends, type, medium,
+  description and whether it is affected; a cloud: how many linked devices are up / down and which; a *Map* cloud: the state counts of that map. The
+  cards look like the popup of a click (state box, facts in two columns, description). Nothing on touch screens, where a tap opens the details.
 - **IP on the cards:** the *IP* button above the graph shows the primary IP address of a device under its name instead of its type (a device
   without an IP keeps its type); the choice is remembered in the browser.
 - **Own name of a device on custom maps:** in the edit mode of a custom map *Rename* gives a device a name that all custom maps show on its
@@ -66,7 +70,9 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
   tags stay); refused when it would create a cycle. API:
   `POST /api/plugins/dependencies/dependencies/<id>/reverse/`.
 - **Find a device:** the filter above the locations in the graph also finds devices of the topology by name or IP and opens the map of their site with the device selected.
-- **Highlight dependents:** right-click a device in the graph and choose *Highlight dependents* to see everything below it.
+- **Right-click menu of a device** (a long-press on a touch screen): *Highlight dependents* shows everything below it; *Add dependent…* / *Add parent…*
+  lets you click the other device and draw the link without switching the edit mode on; *Rename…* and *Remove from map* (custom maps) work the same
+  way; *Open in NetBox* and *Copy IP address*. The edit items appear only where you may change things. A location cloud and a *Map* cloud offer *Open map*.
 - **Outage simulation** on its own page (*Dependencies → Outage simulation*) and in the graph opened from a notification: everything a failure would take down.
 - **Add dependencies from the graph:** click a device and use *Add dependents* (this device is the upstream one) or *Add parent* (this device depends on others);
   the add page opens with the device filled in and returns to the graph afterwards.
