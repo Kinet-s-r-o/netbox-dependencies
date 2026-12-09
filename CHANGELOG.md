@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — 2026-12-09
+- **Own name of a device on custom maps.** In the edit mode of a custom map the device popup has *Rename*: a small dialog shows the NetBox name
+  (read-only) and a field for the name on the custom maps (up to 60 characters, empty = the NetBox name). All custom maps show that name on the
+  card; the popup keeps the NetBox name under it and the search of the graph finds both. Maps of locations, regions and *All*, the tree, the
+  lists, notifications and NetBox itself keep the NetBox name, and the device in NetBox is not changed (so nothing changes for the Zabbix or SNMP
+  sync). The icon is still chosen by the NetBox name. *Undo* is offered after a change. New model `DeviceLabel` (migration 0019) and
+  `POST /api/plugins/dependencies/device-labels/`.
+
 ## 2.2.0 — 2026-12-09
 - **Shapes on the graph.** In edit mode *Add shape* draws things that are not monitored devices: a **device** (not monitored: a grey card with a
   dashed outline, an optional icon - a cloud is one of them, for a network or a place - name and details) and a **note** (free text on a coloured

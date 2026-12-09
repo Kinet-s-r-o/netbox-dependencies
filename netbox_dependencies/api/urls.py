@@ -16,6 +16,7 @@ urlpatterns = [
     path('topology/', views.TopologyAPIView.as_view(), name='topology'),
     path('topology/search/', views.TopologySearchAPIView.as_view(), name='topology_search'),
     path('topology/<int:device_id>/', views.TopologyDeviceAPIView.as_view(), name='topology_device'),
+    path('device-labels/', views.DeviceLabelAPIView.as_view(), name='device_labels'),
     path('shapes/', views.ShapesAPIView.as_view(), name='shapes'),
     path('shapes/<int:pk>/', views.ShapeAPIView.as_view(), name='shape'),
     path('shape-links/', views.ShapeLinksAPIView.as_view(), name='shape_links'),

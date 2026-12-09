@@ -903,7 +903,7 @@
         return d;
       }
       d.plabel = d.cloud ? d.label + '\n' + d.info : d.label;
-      d.icon = d.cloud ? '' : iconFor(d.role, d.dtype, d.label);
+      d.icon = d.cloud ? '' : iconFor(d.role, d.dtype, d.devname || d.label);       // by the NetBox name: a new name does not change the icon
       d.sub = d.cloud ? '' : (d.dtype || d.role || '');
       return d;
     }
@@ -1517,7 +1517,7 @@
       if (!q) { return null; }
       return cy.nodes().filter(function (n) {
         var d = n.data();
-        return [d.label, d.text, d.ip, d.site, d.role, d.dtype].some(function (v) { return (v || '').toLowerCase().indexOf(q) >= 0; });
+        return [d.label, d.devname, d.text, d.ip, d.site, d.role, d.dtype].some(function (v) { return (v || '').toLowerCase().indexOf(q) >= 0; });
       });
     }
     function runSearch() {
@@ -1766,7 +1766,8 @@
       kids.push(el('div', {class: 'dc-head'}, [
         el('img', {src: badgeUri(d.icon, shown), alt: ''}),
         el('div', {class: 'dc-title'}, [el('a', {href: d.url, text: d.label, title: 'Open in NetBox'}),
-          el('div', {class: 'dc-sub', text: [d.role, d.dtype].filter(Boolean).join(' · ') || 'Device'})])]));
+          el('div', {class: 'dc-sub', text: [d.role, d.dtype].filter(Boolean).join(' · ') || 'Device'})].concat(
+            d.renamed ? [el('div', {class: 'dc-sub', text: 'NetBox name: ' + d.devname})] : []))]));
 
       // state: one tinted line with the source, the age and the detail
       var stateBox = el('div', {class: 'dc-state'});
@@ -2158,7 +2159,7 @@
       }
       if (d.shape) { cy.container().title = d.text || ''; return; }
       if (d.cloud) { cy.container().title = 'Location ' + d.label + ' · ' + d.info + ' — click to open its map'; return; }
-      var lines = [d.label + (d.site ? ' · ' + d.site : '') + (d.role ? ' · ' + d.role : '') + ' · ' + d.state];
+      var lines = [d.label + (d.renamed ? ' (' + d.devname + ')' : '') + (d.site ? ' · ' + d.site : '') + (d.role ? ' · ' + d.role : '') + ' · ' + d.state];
       if (d.description) { lines.push('', d.description); }
       if (d.comments) {                       // the notes of the device, shortened for a tooltip
         var notes = d.comments.replace(/\s+\n/g, '\n').trim();
@@ -3065,8 +3066,58 @@
           if (failed) { toast('Could not remove ' + failed + (failed === 1 ? ' item.' : ' items.')); }
         });
       };
+      // the name of a device on the custom maps (the NetBox name stays): one small dialog, empty = the NetBox name again
+      function openRenamePop(node) {
+        closeLinkPop(); closeShapePop(); closeAddPop();
+        var d = node.data(), before = d.renamed ? d.label : '';
+        var input = el('input', {type: 'text', class: 'form-control form-control-sm', maxlength: '60', placeholder: d.devname, 'aria-label': 'Name on the custom maps'});
+        input.value = before;
+        var errorBox = el('div', {class: 'alert alert-danger py-1 px-2 small mt-2 mb-0'}); errorBox.hidden = true;
+        var okBtn = el('button', {type: 'button', class: 'btn btn-sm btn-primary', text: 'Save'});
+        var cancelBtn = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Cancel'});
+        var bb = node.renderedBoundingBox({includeLabels: false, includeOverlays: false});
+        linkPop = el('div', {class: 'dep-float', id: 'dep-linkpop', role: 'dialog', 'aria-label': 'Rename the device'}, [
+          floatHead('mdi-rename-box', 'Name of the device', closeLinkPop),
+          el('label', {text: 'NetBox name'}), el('div', {class: 'form-control form-control-sm bg-body-secondary text-truncate', title: d.devname, text: d.devname}),
+          el('label', {text: 'Name on the custom maps'}), input,
+          el('div', {class: 'text-muted small mt-1', text: 'Shown instead of the NetBox name on all custom maps. The maps of locations and regions, and NetBox itself, keep the NetBox name. Empty: the NetBox name.'}),
+          errorBox, el('div', {class: 'dep-float-actions'}, [cancelBtn, okBtn])]);
+        box.appendChild(linkPop);
+        placeFloat(linkPop, {x: (bb.x1 + bb.x2) / 2, y: (bb.y1 + bb.y2) / 2});
+        cancelBtn.addEventListener('click', closeLinkPop);
+        function setName(name) {
+          return apiSend('POST', data.device_label_api, {device: d.devid, name: name}).then(function (res) {
+            // the same device may be on the map as a cloud member only: update the node that is drawn
+            node.data({label: res.label, plabel: res.label, renamed: !!res.name});
+            data.nodes.forEach(function (n) { if (n.data.devid === d.devid) { n.data.label = res.label; n.data.renamed = !!res.name; } });
+            return res;
+          });
+        }
+        function submit() {
+          var name = input.value.trim();
+          if (name === before) { closeLinkPop(); return; }
+          okBtn.disabled = true; errorBox.hidden = true;
+          setName(name).then(function () {
+            closeLinkPop(); showDetail(node); scheduleMini();
+            actionToast(name ? 'Renamed to ' + name + ' on the custom maps.' : 'The NetBox name is shown again.', 'Undo', function () {
+              setName(before).then(function () { showDetail(node); scheduleMini(); })
+                .catch(function (err) { toast('Could not undo (' + err.message + ').'); });
+            });
+          }).catch(function (err) { okBtn.disabled = false; errorBox.textContent = err.message; errorBox.hidden = false; });
+        }
+        okBtn.addEventListener('click', submit);
+        input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { submit(); } });
+        input.focus(); input.select();
+      }
       depEdit.nodeButtons = function (node) {
-        if (!depEdit.on || !data.can_delete || (!fromCustomMap && !node.data('topo'))) { return []; }
+        var btns = [];
+        if (depEdit.on && fromCustomMap && data.can_edit && data.device_label_api) {
+          var rn = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary', title: 'Give the device its own name on the custom maps'},
+                      [el('i', {class: 'mdi mdi-rename-box'}), ' Rename']);
+          rn.addEventListener('click', function () { openRenamePop(node); });
+          btns.push(rn);
+        }
+        if (!depEdit.on || !data.can_delete || (!fromCustomMap && !node.data('topo'))) { return btns; }
         var linked = hasLinks(node.data()), blocked = linked && !fromCustomMap;
         var b = el('button', {type: 'button', class: 'btn btn-sm btn-outline-danger', disabled: blocked ? 'disabled' : null,
                                title: blocked ? 'Delete its links first' : fromCustomMap ? 'Take the device off this custom map (its links stay)' : 'Take the device off the map again'},
@@ -3080,7 +3131,8 @@
             }).catch(function (err) { toast('Could not remove the device (' + err.message + ').'); });
           });
         } else { b.setAttribute('disabled', 'disabled'); }
-        return [b];
+        btns.push(b);
+        return btns;
       };
     }
 

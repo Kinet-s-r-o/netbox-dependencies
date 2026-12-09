@@ -49,6 +49,9 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
 - **Selecting several items:** *Select* (above the graph) turns the drag on empty space into a selection rectangle (Ctrl+click adds one item);
   the selected items move together and, in the edit mode, a bar offers to remove them from the map after a confirmation (shapes and
   devices without links). *Snap* puts dropped devices and shapes on a grid. Esc leaves the selection.
+- **Own name of a device on custom maps:** in the edit mode of a custom map *Rename* gives a device a name that all custom maps show on its
+  card (the NetBox name is shown under it in the detail and the search finds both). The maps of locations, regions and *All*, the other pages and
+  NetBox itself keep the NetBox name, and the device in NetBox is not changed. An empty name takes it back; the change has *Undo*.
 - **Geographic map:** the sites of the topology on a free [OpenStreetMap](https://www.openstreetmap.org/) map by the GPS coordinates stored in NetBox
   (*Dependencies → Geographic map*): a marker per site coloured by its live state (devices, number down, pulsing root causes), a line between every
   two sites that are linked (styled by medium, red when the upstream end is down), a popup with the outages of the site and a link to its graph.
@@ -370,6 +373,7 @@ The command `manage.py dependencies_test_notifications [--destination NAME]` sen
 | `/api/plugins/dependencies/peers/` | CRUD for peer links |
 | `/api/plugins/dependencies/topology/`, `.../topology/search/`, `.../topology/<device id>/` | add / search / remove devices of the topology (used by the graph's edit mode) |
 | `/api/plugins/dependencies/shapes/`, `.../shapes/<id>/`, `.../shape-links/`, `.../shape-links/<id>/` | shapes drawn on a map and the lines between them (used by the graph's edit mode; permissions follow the dependency permissions) |
+| `/api/plugins/dependencies/device-labels/` | POST `{"device": <id>, "name": "..."}`: the name of a device on the custom maps (empty: the NetBox name again; needs the add permission) |
 | `/api/plugins/dependencies/maps/` | CRUD for custom maps |
 | `/api/plugins/dependencies/overview/?region=<id>` | the clouds of the graph (regions / sites) with their state and merged links |
 | `/api/plugins/dependencies/impact/?device=<id>&device=<id>&limit=` | impact of failing devices |

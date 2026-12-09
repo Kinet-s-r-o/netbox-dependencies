@@ -17,7 +17,7 @@ from dcim.models import Device, Region, Site
 from .choices import ShapeColorChoices, ShapeKindChoices
 from .icons import RULES as ICON_RULES, graph_icons
 from .layout import compose
-from .models import CustomMap, Dependency, DeviceStatus, MapShape, NodePosition, PeerLink, ShapeLink, TopologyDevice
+from .models import CustomMap, Dependency, DeviceLabel, DeviceStatus, MapShape, NodePosition, PeerLink, ShapeLink, TopologyDevice
 from .status import down_device_ids, suppressed_info
 
 
@@ -238,8 +238,13 @@ def _layout_from_children(key, node_ids, regions, region_children):
     return compose([layout_of(c) for c in children(key)], node_ids)
 
 
-def single_node(device):
-    """The node data of one device, as the graph would build it (used when a device is added from the graph)."""
+def custom_names():
+    """{device id: its name on the custom maps}"""
+    return dict(DeviceLabel.objects.values_list('device_id', 'name'))
+
+
+def single_node(device, custom=False):
+    """The node data of one device, as the graph would build it (used when a device is added from the graph); `custom`: on a custom map."""
     device = Device.objects.select_related(
         'site__region', 'role', 'device_type', 'primary_ip4', 'primary_ip6', 'location', 'tenant').get(pk=device.pk)
     pk = device.pk
@@ -250,7 +255,8 @@ def single_node(device):
     states = {k: row[0] for k, row in rows.items()}
     topology = set(TopologyDevice.objects.filter(device_id=pk).values_list('device_id', flat=True))
     peers = Counter({pk: PeerLink.objects.filter(Q(device_a_id=pk) | Q(device_b_id=pk)).count()})
-    return node_data(device, ups, downs, states, rows, suppressed_info(), topology, peer_count=peers)
+    return node_data(device, ups, downs, states, rows, suppressed_info(), topology, peer_count=peers,
+                     names=custom_names() if custom else None)
 
 
 def device_in_scope(device, scope):
@@ -272,14 +278,16 @@ def graph_url(**params):
 
 
 def node_data(d, upstream_count, downstream_count, states, status_rows, suppressed, topology_ids,
-              device_id=None, focus_id=None, peer_count=None):
+              device_id=None, focus_id=None, peer_count=None, names=None):
     """The data of one device node of the graph (also returned by the API when a device is added from the graph)."""
     pk = d.pk
     return {
         'id': f'd{pk}',
         'suppressed': suppressed.get(pk),
         'devid': pk,
-        'label': d.name or f'#{pk}',
+        'label': (names or {}).get(pk) or d.name or f'#{pk}',      # the name on a custom map, if the device has one
+        'devname': d.name or f'#{pk}',                              # the name in NetBox
+        'renamed': bool((names or {}).get(pk)),
         'site': d.site.name,
         'site_id': d.site_id,
         'site_geo': d.site.latitude is not None and d.site.longitude is not None,   # the site has a pin on the geographic map
@@ -398,11 +406,12 @@ def build_graph(site_id=None, region_id=None, device_id=None, focus_id=None, map
         peer_count[p.device_a_id] += 1
         peer_count[p.device_b_id] += 1
     suppressed = suppressed_info()
+    names = custom_names() if custom else None
     nodes = []
     for pk in sorted(ids - external, key=lambda i: (devices[i].name or '').lower()):
         d = devices[pk]
         nodes.append({'data': node_data(d, upstream_count, downstream_count, states, status_rows, suppressed,
-                                         topology_ids, device_id, focus_id, peer_count)})
+                                         topology_ids, device_id, focus_id, peer_count, names)})
 
     # devices from other locations are merged into one cloud per location
     clouds = defaultdict(list)
@@ -554,6 +563,7 @@ def build_graph(site_id=None, region_id=None, device_id=None, focus_id=None, map
         'dependency_api': reverse('plugins-api:netbox_dependencies-api:dependency-list'),
         'peer_api': reverse('plugins-api:netbox_dependencies-api:peerlink-list'),
         'topology_url': reverse('plugins-api:netbox_dependencies-api:topology'),
+        'device_label_api': reverse('plugins-api:netbox_dependencies-api:device_labels') if custom else '',
         'live_url': reverse('plugins:netbox_dependencies:live'),
         'search_url': reverse('plugins-api:netbox_dependencies-api:topology_search'),
         'icons': graph_icons(),

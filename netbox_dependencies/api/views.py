@@ -18,7 +18,7 @@ from ..impact import get_impact
 from ..geomap import build_map
 from ..overview import build_overview
 from ..graph_data import device_in_scope, graph_url, shape_edge, shape_node, single_node
-from ..models import CustomMap, Dependency, DeviceStatus, MapShape, PeerLink, PollerHeartbeat, ShapeLink, TopologyDevice
+from ..models import CustomMap, Dependency, DeviceLabel, DeviceStatus, MapShape, PeerLink, PollerHeartbeat, ShapeLink, TopologyDevice
 from ..status import (
     analyze_outages,
     apply_icmp_report,
@@ -159,7 +159,7 @@ class TopologyAPIView(APIView):
                 added_to_map = True
         return Response({
             'created': created, 'added_to_map': added_to_map, 'in_scope': device_in_scope(device, scope),
-            'site': {'id': device.site_id, 'name': device.site.name}, 'node': single_node(device),
+            'site': {'id': device.site_id, 'name': device.site.name}, 'node': single_node(device, custom=added_to_map),
         }, status=201 if created else 200)
 
 
@@ -183,6 +183,30 @@ class TopologyDeviceAPIView(APIView):
 def _invalid(serializer):
     """400 with the validation errors ({field: [messages]}), which the graph shows as they are."""
     return Response(serializer.errors, status=400)
+
+
+class DeviceLabelAPIView(APIView):
+    """POST /api/plugins/dependencies/device-labels/  {"device": 12, "name": "Optika - Nitra"}
+
+    Sets the name of a device on the custom maps (the NetBox name is not changed); an empty name takes it back. Returns the name that the
+    maps show. Needs the add permission on dependencies, like drawing a link."""
+
+    queryset = Dependency.objects.none()
+
+    def post(self, request):
+        body = request.data if isinstance(request.data, dict) else {}
+        device = Device.objects.restrict(request.user, 'view').filter(pk=body.get('device') if isinstance(body.get('device'), int) else 0).first()
+        if not device:
+            return Response({'device': ['Unknown device.']}, status=400)
+        name = ' '.join(str(body.get('name') or '').split())
+        if len(name) > 60:
+            return Response({'name': ['At most 60 characters.']}, status=400)
+        if name and name != device.name:
+            DeviceLabel.objects.update_or_create(device=device, defaults={'name': name})
+        else:
+            DeviceLabel.objects.filter(device=device).delete()
+            name = ''
+        return Response({'device': device.pk, 'name': name, 'label': name or device.name or f'#{device.pk}', 'devname': device.name or f'#{device.pk}'})
 
 
 class ShapesAPIView(APIView):

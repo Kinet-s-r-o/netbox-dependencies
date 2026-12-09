@@ -152,6 +152,17 @@ class NodePosition(models.Model):
         )
 
 
+class DeviceLabel(models.Model):
+    """The name of a device on the custom maps: the graph of a custom map shows it instead of the NetBox name (one name for all custom maps).
+    The maps of locations, regions and the whole graph keep the NetBox name. The device in NetBox is not changed."""
+
+    device = models.OneToOneField(to='dcim.Device', on_delete=models.CASCADE, related_name='dependency_label')
+    name = models.CharField(max_length=60)
+
+    def __str__(self):
+        return f'{self.device} → {self.name}'
+
+
 class CustomMap(NetBoxModel):
     """Custom (named) map: manually chosen devices + its own layout.
     The layout is stored in NodePosition with scope 'map:<id>'."""
