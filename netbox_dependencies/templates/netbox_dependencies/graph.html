@@ -364,7 +364,7 @@
           <strong>{{ graph.title }}</strong>
           {% if graph.custom_map %}
             <span class="badge text-bg-purple ms-2">Custom map</span>
-            {% if perms.netbox_dependencies.change_custommap %}<a href="{{ graph.custom_map.edit_url }}" class="ms-2"><i class="mdi mdi-pencil"></i> Edit devices / name</a>{% endif %}
+            {% if perms.netbox_dependencies.change_custommap %}<a href="{{ graph.custom_map.edit_url }}?return_url={{ request.get_full_path|urlencode:'' }}" class="ms-2"><i class="mdi mdi-pencil"></i> Edit devices / name</a>{% endif %}
           {% endif %}
         </div>
         {% if graph.overview or graph.clouds_url %}
@@ -914,6 +914,8 @@
       return Math.round(s / 86400) + ' d ago';
     }
     function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+    // a form of NetBox (edit a link, a custom map) sends Cancel and Save back to the map the user is on
+    function withReturn(url) { return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'return_url=' + encodeURIComponent(window.location.pathname + window.location.search); }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
     var countEl = document.getElementById('dep-count');
@@ -1747,7 +1749,7 @@
             el('span', {text: [i.peer ? 'Peer link' : (TYPE_LABEL[i.type] || i.type), MEDIUM_LABEL[i.medium] || i.medium].filter(Boolean).join(' · ')})])]);
         if (i.description) { main.appendChild(el('div', {class: 'mg-desc', text: i.description})); }
         var acts = [];
-        if (canSave) { acts.push(el('a', {class: 'btn btn-sm btn-outline-secondary', href: i.edit_url, title: 'Edit', 'aria-label': 'Edit'}, [el('i', {class: 'mdi mdi-pencil'})])); }
+        if (canSave) { acts.push(el('a', {class: 'btn btn-sm btn-outline-secondary', href: withReturn(i.edit_url), title: 'Edit', 'aria-label': 'Edit'}, [el('i', {class: 'mdi mdi-pencil'})])); }
         if (canSave && !i.peer) { acts.push(iconOnly(reverseButton(function () { reverseMergedItem(i); }))); }
         depEdit.itemButtons(edge, i).forEach(function (b) { acts.push(iconOnly(b)); });
         list.appendChild(el('div', {class: 'mg-item'}, [
@@ -1797,7 +1799,7 @@
         kids.push(notes);
       }
       var actions = [el('a', {class: 'btn btn-sm btn-outline-secondary', href: d.url, text: 'Open'})];
-      if (canSave) { actions.push(el('a', {class: 'btn btn-sm btn-outline-secondary', href: d.edit_url, text: 'Edit'})); }
+      if (canSave) { actions.push(el('a', {class: 'btn btn-sm btn-outline-secondary', href: withReturn(d.edit_url), text: 'Edit'})); }
       if (canSave && !d.peer) { actions.push(reverseButton(function () { reverseLink(edge); })); }
       depEdit.edgeButtons(edge).forEach(function (b) { actions.push(b); });
       kids.push(el('div', {class: 'd-flex flex-wrap gap-2 border-top mt-2 pt-2'}, actions));

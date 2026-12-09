@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **Navigation between the graph and NetBox.** *Edit* of a link (also in the list of a merged line) and *Edit devices / name* of a custom map send
+  *Cancel* and *Save* back to the map you came from (they used to end on the detail page of the link or the map). The menu link *Dependency graph*
+  continues on the map you were on last (a location, a region, a custom map, all devices; kept in a cookie for 30 days; not a branch or a link from a
+  notification) and says so with *Open the overview* next to it. A click on *All* inside the graph and `?home=1` still open the overview. A map that
+  no longer exists is ignored.
 - **Review of removing things in the graph.** Fixed: taking a device off a *custom map* also removed it from the topology, so it vanished from the map
   of its location, from the other custom maps' neighbourhood and from the status polling; now only that map changes (the API answers 403 without the
   permission to change custom maps, 404 for an unknown map). Fixed: *Undo* after deleting a link to a cloud of another location could not restore it

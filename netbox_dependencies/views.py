@@ -2,6 +2,7 @@ import csv
 import json
 import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlparse
 
 from django.contrib import messages
 from django.contrib.auth.mixins import PermissionRequiredMixin
@@ -12,10 +13,11 @@ from django.http import FileResponse, HttpResponse, JsonResponse
 from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import View
 
-from dcim.models import Device
+from dcim.models import Device, Region, Site
 from django.middleware.csrf import get_token
 from netbox.object_actions import (
     AddObject, BulkDelete, BulkEdit, BulkExport, BulkImport, BulkRename, CloneObject, DeleteObject, EditObject, ObjectAction,
@@ -544,7 +546,62 @@ class DependencyGraphView(PermissionRequiredMixin, View):
         value = request.GET.get(name, '')
         return int(value) if value.isdigit() else None
 
+    # the map the user was on last: the menu link of the graph has no parameters and would always open the overview
+    RESUME_COOKIE = 'dep_graph_last'
+    RESUME_PATH = '/plugins/dependencies/'
+
+    @staticmethod
+    def _resume_target(cookie):
+        """(query string, name) of the remembered map when it still exists, else None."""
+        params = {k: v[0] for k, v in parse_qs(cookie or '').items() if v and k in ('site', 'region', 'map', 'view')}
+        if params.get('map', '').isdigit():
+            found = CustomMap.objects.filter(pk=int(params['map'])).first()
+            return (urlencode({'map': found.pk}), found.name) if found else None
+        if params.get('site', '').isdigit():
+            found = Site.objects.filter(pk=int(params['site'])).first()
+            return (urlencode({'site': found.pk}), found.name) if found else None
+        if params.get('region', '').isdigit():
+            found = Region.objects.filter(pk=int(params['region'])).first()
+            return (urlencode({'region': found.pk}), found.name) if found else None
+        if params.get('view') == 'devices':
+            return urlencode({'view': 'devices'}), 'all devices'
+        return None
+
+    def _resume(self, request):
+        """The bare graph URL opened from outside the graph (menu, a detail page, a bookmark) continues on the last map. A click on "All"
+        inside the graph (the referer is the graph itself) and ?home=1 still open the overview."""
+        cookie = request.COOKIES.get(self.RESUME_COOKIE)
+        if request.GET or not cookie or urlparse(request.META.get('HTTP_REFERER', '')).path == request.path:
+            return None
+        target = self._resume_target(cookie)
+        if not target:
+            return None
+        query, name = target
+        messages.info(request, format_html('Continuing on <strong>{}</strong>. <a href="{}?home=1">Open the overview</a>', name, request.path))
+        return redirect(f'{request.path}?{query}')
+
+    def _remember(self, request, response, site_id, region_id, map_id, branch_id, focus_id):
+        if branch_id or focus_id:
+            return response                          # a branch or a link from a notification is not a place to come back to
+        params = {}
+        if map_id:
+            params['map'] = map_id
+        elif site_id:
+            params['site'] = site_id
+        elif region_id:
+            params['region'] = region_id
+        elif request.GET.get('view') == 'devices':
+            params['view'] = 'devices'
+        if params:
+            response.set_cookie(self.RESUME_COOKIE, urlencode(params), max_age=30 * 86400, path=self.RESUME_PATH, samesite='Lax', httponly=True)
+        else:
+            response.delete_cookie(self.RESUME_COOKIE, path=self.RESUME_PATH)
+        return response
+
     def get(self, request):
+        resumed = self._resume(request)
+        if resumed:
+            return resumed
         site_id = self._int(request, 'site')
         region_id = None if site_id else self._int(request, 'region')
         map_id = self._int(request, 'map')
@@ -581,12 +638,13 @@ class DependencyGraphView(PermissionRequiredMixin, View):
         # ?focus=<device>&impact=1 (the link in notifications): open with that device's outage already simulated
         graph['auto_simulate'] = bool(graph_focus := self._int(request, 'focus')) and request.GET.get('impact') == '1'
         graph['focus_device'] = graph_focus
-        return render(request, self.template_name, {
+        response = render(request, self.template_name, {
             'graph': graph,
             'sidebar': build_sidebar(site_id=site_id, region_id=region_id, map_id=map_id),
             'scope': graph['scope'],
             'scope_all': graph['scope'] == 'all',
         })
+        return self._remember(request, response, site_id, region_id, map_id, branch_id, focus_id)
 
 
 class GraphLayoutView(PermissionRequiredMixin, View):

@@ -123,5 +123,5 @@ class CopyMapTests(Base):
             return self.client.get(url).context['graph']
         self.assertEqual(context(f'/plugins/dependencies/graph/?site={self.core.site_id}')['copy_scope'], self.scope)
         self.assertEqual(context(f'/plugins/dependencies/graph/?branch={self.core.pk}')['copy_scope'], '')
-        self.assertEqual(context('/plugins/dependencies/graph/')['copy_scope'], '')
+        self.assertEqual(context('/plugins/dependencies/graph/?home=1')['copy_scope'], '')
         self.assertEqual(context('/plugins/dependencies/graph/?view=devices')['copy_scope'], '')
