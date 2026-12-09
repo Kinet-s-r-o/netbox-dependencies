@@ -49,6 +49,8 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
 - **Selecting several items:** *Select* (above the graph) turns the drag on empty space into a selection rectangle (Ctrl+click adds one item);
   the selected items move together and, in the edit mode, a bar offers to remove them from the map after a confirmation (shapes and
   devices without links). *Snap* puts dropped devices and shapes on a grid. Esc leaves the selection.
+- **IP on the cards:** the *IP* button above the graph shows the primary IP address of a device under its name instead of its type (a device
+  without an IP keeps its type); the choice is remembered in the browser.
 - **Own name of a device on custom maps:** in the edit mode of a custom map *Rename* gives a device a name that all custom maps show on its
   card (the NetBox name is shown under it in the detail and the search finds both). The maps of locations, regions and *All*, the other pages and
   NetBox itself keep the NetBox name, and the device in NetBox is not changed. An empty name takes it back; the change has *Undo*.

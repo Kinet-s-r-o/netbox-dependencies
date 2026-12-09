@@ -260,7 +260,7 @@
     #dep-selbar .btn.wide { gap: .25rem; }
     #dep-selbar .btn.wide { width: auto; padding: 0 .55rem; font-size: .82rem; }
     .dep-graph-box.selecting #dep-graph { cursor: crosshair; outline: 2px dashed rgba(var(--tblr-primary-rgb, 6, 111, 209), .35); outline-offset: -2px; }
-    #dep-select-toggle.active, #dep-snap-toggle.active { background: var(--tblr-primary, #4299e1); color: #fff; }
+    #dep-select-toggle.active, #dep-snap-toggle.active, #dep-ip-toggle.active { background: var(--tblr-primary, #4299e1); color: #fff; }
     #dep-pop.shp { padding: .8rem .9rem .85rem; }
     #dep-empty-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: .65; z-index: 1; }
     #dep-empty-hint[hidden] { display: none; }
@@ -378,6 +378,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center">
             {% if not graph.overview %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-legend-btn" data-bs-toggle="modal" data-bs-target="#dep-legend-modal" title="Legend and controls"><i class="mdi mdi-help-circle-outline"></i> Legend</button>{% endif %}
             {% if not graph.overview %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-select-toggle" title="Select several items: drag a rectangle round them (Ctrl+click adds one), then move them together or align them"><i class="mdi mdi-select-drag"></i> Select</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-ip-toggle" title="Show the IP address of the devices under their names"><i class="mdi mdi-ip-network-outline"></i> IP</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-snap-toggle" title="Snap devices to a grid when you drop them"><i class="mdi mdi-grid"></i> Snap</button>{% endif %}
             {% if graph.can_edit and not graph.overview %}<button type="button" class="btn btn-sm btn-outline-primary" id="dep-edit-toggle" title="Add devices to the map and draw dependencies by dragging"><i class="mdi mdi-pencil-outline"></i> Edit</button>{% endif %}
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-fit">Fit</button>
@@ -517,7 +518,7 @@
             <li>Click a device: info popup next to it (description, status, IP, …). Right-click a device (long-press on a touch screen): <em>Highlight dependents</em> (everything below it; Esc or a click on empty space clears it).</li>
             <li>Double-click a device to open it. Drag devices to arrange; the layout of this map is saved automatically.</li>
             <li>Click a link for its details; right-click it (long-press on a touch screen) to set its medium (Ethernet, optical, radio, VPN, LTE / 5G, satellite) or to <strong>reverse its direction</strong> (upstream and downstream swap places; the same dependency).</li>
-            <li><strong>Select</strong> (above the graph): drag a rectangle round several items, or Ctrl+click them; they move together, and in the edit mode they can be removed from the map (after a confirmation). <strong>Snap</strong> puts dropped devices on a grid. Esc leaves the selection.</li>
+            <li><strong>Select</strong> (above the graph): drag a rectangle round several items, or Ctrl+click them; they move together, and in the edit mode they can be removed from the map (after a confirmation). <strong>IP</strong> shows the IP address of the devices under their names. <strong>Snap</strong> puts dropped devices on a grid. Esc leaves the selection.</li>
             <li>Search: Enter zooms to the matches, Esc clears. Filters hide devices and links by status, role, type and medium.</li>
           </ul>
         </div>
@@ -964,8 +965,9 @@
 
     // ---- device card size and the subtitle (device type) under the name
     var SUB_MAX = 30;                                 // characters of the subtitle that are shown
+    var showIp = lsGet('depShowIp', '0') === '1';     // the IP address instead of the type under the name (a device without one keeps its type)
     function subText(n) {
-      var t = n.data('sub') || '';
+      var t = (showIp && n.data('ip')) || n.data('sub') || '';
       return t.length > SUB_MAX ? t.slice(0, SUB_MAX - 1) + '…' : t;
     }
     function cardWidth(n) {
@@ -1993,6 +1995,16 @@
     if (selectBtn) { selectBtn.addEventListener('click', function () { setSelectMode(!selectMode); }); }
     function paintSnap() { if (snapBtn) { snapBtn.classList.toggle('active', snapOn); snapBtn.setAttribute('aria-pressed', snapOn ? 'true' : 'false'); } }
     paintSnap();
+    var ipBtn = document.getElementById('dep-ip-toggle');
+    function paintIp() { if (ipBtn) { ipBtn.classList.toggle('active', showIp); ipBtn.setAttribute('aria-pressed', showIp ? 'true' : 'false'); } }
+    paintIp();
+    if (ipBtn) {
+      ipBtn.addEventListener('click', function () {
+        showIp = !showIp; lsSet('depShowIp', showIp ? '1' : '0'); paintIp();
+        cy.nodes().forEach(function (n) { n.addClass('t'); n.removeClass('t'); });         // draw the cards again with the other line
+        scheduleMini();
+      });
+    }
     if (snapBtn) { snapBtn.addEventListener('click', function () { snapOn = !snapOn; lsSet('depSnap', snapOn ? '1' : '0'); paintSnap(); }); }
     cy.on('dragfree', 'node', function (evt) {
       if (!snapOn) { return; }

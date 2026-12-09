@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **IP on the cards.** The *IP* button above the graph shows the primary IP address under the name of every device instead of its type
+  (devices without an IP keep the type). The choice is remembered in the browser.
 - **Own name of a device on custom maps.** In the edit mode of a custom map the device popup has *Rename*: a small dialog shows the NetBox name
   (read-only) and a field for the name on the custom maps (up to 60 characters, empty = the NetBox name). All custom maps show that name on the
   card; the popup keeps the NetBox name under it and the search of the graph finds both. Maps of locations, regions and *All*, the tree, the
