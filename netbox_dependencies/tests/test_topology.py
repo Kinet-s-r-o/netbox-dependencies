@@ -69,6 +69,17 @@ class TopologyTests(Base):
         self.assertTrue(self.client.delete(f'{API}/topology/{self.devs["core"].pk}/').json()['still_linked'])
         self.assertIn('core', self.labels())
 
+    def test_a_linked_device_can_be_taken_off_a_custom_map_and_its_links_stay(self):
+        custom = CustomMap.objects.create(name='Ring')
+        custom.devices.set([self.devs['core'], self.devs['sw1']])
+        r = self.client.delete(f'{API}/topology/{self.devs["core"].pk}/?scope=map:{custom.pk}')
+        self.assertEqual((r.status_code, r.json()['still_linked']), (200, True))
+        self.assertEqual(set(custom.devices.values_list('name', flat=True)), {'sw1'})
+        self.assertTrue(Dependency.objects.filter(upstream=self.devs['core'], downstream=self.devs['sw1']).exists())
+        graph = build_graph(map_id=custom.pk)
+        self.assertEqual({n['data']['label'] for n in graph['nodes'] if not n['data']['cloud']}, {'sw1'})
+        self.assertEqual([n['data']['id'] for n in graph['nodes'] if n['data']['cloud']], [f"x{self.devs['core'].site_id}"])     # its links now lead to a cloud
+
     def test_poller_targets_include_added_devices(self):
         ip = IPAddress.objects.create(address='10.1.1.1/24')
         self.devs['sw2'].primary_ip4 = ip

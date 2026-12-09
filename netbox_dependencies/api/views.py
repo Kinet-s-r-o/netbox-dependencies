@@ -17,8 +17,8 @@ from ..filtersets import CustomMapFilterSet, DependencyFilterSet, PeerLinkFilter
 from ..impact import get_impact
 from ..geomap import build_map
 from ..overview import build_overview
-from ..graph_data import device_in_scope, graph_url, single_node
-from ..models import CustomMap, Dependency, DeviceStatus, PeerLink, PollerHeartbeat, TopologyDevice
+from ..graph_data import device_in_scope, graph_url, shape_edge, shape_node, single_node
+from ..models import CustomMap, Dependency, DeviceStatus, MapShape, PeerLink, PollerHeartbeat, ShapeLink, TopologyDevice
 from ..status import (
     analyze_outages,
     apply_icmp_report,
@@ -30,7 +30,7 @@ from ..status import (
     suppressed_info,
     zabbix_covered_device_ids,
 )
-from .serializers import CustomMapSerializer, DependencySerializer, PeerLinkSerializer
+from .serializers import CustomMapSerializer, DependencySerializer, PeerLinkSerializer, ShapeLinkSerializer, ShapeSerializer
 
 
 MAX_ROOT_CAUSES = 200
@@ -178,6 +178,81 @@ class TopologyDeviceAPIView(APIView):
                 custom.devices.remove(device_id)
         still_linked = Dependency.objects.filter(Q(upstream_id=device_id) | Q(downstream_id=device_id)).exists()
         return Response({'removed': bool(removed), 'still_linked': still_linked})
+
+
+def _invalid(serializer):
+    """400 with the validation errors ({field: [messages]}), which the graph shows as they are."""
+    return Response(serializer.errors, status=400)
+
+
+class ShapesAPIView(APIView):
+    """POST /api/plugins/dependencies/shapes/  {"scope": "site:3", "kind": "device", "text": "optika", "color": "yellow", "icon": "cloud"}
+    or {"scope": "map:2", "kind": "map", "target": "site:3"} (a cloud that opens another map)
+
+    Adds a shape (a device that is not monitored, a note or a link to another map) to a map and returns its graph node. Shapes have no status and no
+    effect on outages. Needs the add permission on dependencies, like drawing a link."""
+
+    queryset = Dependency.objects.none()
+
+    def post(self, request):
+        serializer = ShapeSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        shape = serializer.save(created_by=request.user)
+        return Response({**serializer.data, 'node': shape_node(shape)}, status=201)
+
+
+class ShapeAPIView(APIView):
+    """PATCH /api/plugins/dependencies/shapes/<id>/ changes a shape (change permission), DELETE removes it with its lines (delete permission)."""
+
+    queryset = Dependency.objects.none()
+
+    def patch(self, request, pk):
+        shape = get_object_or_404(MapShape, pk=pk)
+        serializer = ShapeSerializer(shape, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        shape = serializer.save()
+        return Response({**serializer.data, 'node': shape_node(shape)})
+
+    def delete(self, request, pk):
+        shape = get_object_or_404(MapShape, pk=pk)
+        links = list(ShapeLink.objects.filter(Q(shape=shape) | Q(other_shape=shape)).values_list('pk', flat=True))
+        shape.delete()
+        return Response({'deleted': True, 'links': links})
+
+
+class ShapeLinksAPIView(APIView):
+    """POST /api/plugins/dependencies/shape-links/  {"shape": 5, "device": 12 | "other_shape": 6, "medium": "radio", "label": "17 GHz"}
+
+    Draws a line from a shape to a device or to another shape of the same map."""
+
+    queryset = Dependency.objects.none()
+
+    def post(self, request):
+        serializer = ShapeLinkSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        link = serializer.save()
+        return Response({'id': link.pk, 'edge': shape_edge(link)}, status=201)
+
+
+class ShapeLinkAPIView(APIView):
+    """PATCH /api/plugins/dependencies/shape-links/<id>/ changes the medium or the label, DELETE removes the line."""
+
+    queryset = Dependency.objects.none()
+
+    def patch(self, request, pk):
+        link = get_object_or_404(ShapeLink, pk=pk)
+        serializer = ShapeLinkSerializer(link, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return _invalid(serializer)
+        link = serializer.save()
+        return Response({'id': link.pk, 'edge': shape_edge(link)})
+
+    def delete(self, request, pk):
+        get_object_or_404(ShapeLink, pk=pk).delete()
+        return Response({'deleted': True})
 
 
 class CustomMapViewSet(NetBoxModelViewSet):

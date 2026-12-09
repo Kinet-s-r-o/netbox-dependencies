@@ -561,6 +561,7 @@ class DependencyGraphView(PermissionRequiredMixin, View):
         graph['too_large'] = None
         graph['can_edit'] = request.user.has_perm('netbox_dependencies.add_dependency')
         graph['can_delete'] = request.user.has_perm('netbox_dependencies.delete_dependency')
+        graph['can_change_map'] = request.user.has_perm('netbox_dependencies.change_custommap')
         graph['geomap_url'] = reverse('plugins:netbox_dependencies:geomap')
         graph['suppress_url'] = reverse('plugins:netbox_dependencies:suppression_add') if request.user.has_perm(
             'netbox_dependencies.add_devicesuppression') else ''
@@ -613,7 +614,7 @@ class GraphLayoutView(PermissionRequiredMixin, View):
         wanted = {}
         for node, xy in positions.items():
             try:
-                if not re.fullmatch(r'[dx]\d+', node):
+                if not re.fullmatch(r'[dxs]\d+', node):
                     raise ValueError(node)
                 wanted[node] = (float(xy[0]), float(xy[1]))
             except (TypeError, ValueError, IndexError, KeyError):

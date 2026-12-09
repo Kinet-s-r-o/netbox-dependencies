@@ -679,7 +679,7 @@ class IconTests(Base):
         self.assertEqual(icon_for('', '', 'cam-gate-01'), 'camera')                  # then the name
         self.assertEqual(icon_for('Generic', 'Model', 'thing'), '')                   # nothing matches: no icon
         icons = graph_icons()
-        self.assertEqual({r['key'] for r in icons['rules']}, set(icons['paths']))     # every rule has a path
+        self.assertEqual({r['key'] for r in icons['rules']}, set(icons['paths']) - {'cloud'})     # every rule has a path (the cloud is only chosen by hand, for shapes)
 
     def test_tree_shows_status_discs_chips_and_the_graph_gets_the_icon_set(self):
         from django.contrib.auth import get_user_model

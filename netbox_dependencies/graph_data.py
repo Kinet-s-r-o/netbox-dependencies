@@ -14,9 +14,10 @@ from django.urls import reverse
 
 from dcim.models import Device, Region, Site
 
-from .icons import graph_icons
+from .choices import ShapeColorChoices, ShapeKindChoices
+from .icons import RULES as ICON_RULES, graph_icons
 from .layout import compose
-from .models import CustomMap, Dependency, DeviceStatus, NodePosition, PeerLink, TopologyDevice
+from .models import CustomMap, Dependency, DeviceStatus, MapShape, NodePosition, PeerLink, ShapeLink, TopologyDevice
 from .status import down_device_ids, suppressed_info
 
 
@@ -26,6 +27,147 @@ def scope_key(site_id=None, region_id=None):
     if region_id:
         return f'region:{region_id}'
     return 'all'
+
+
+class TargetResolver:
+    """Resolves the target of a map shape ('all', 'site:<id>', 'region:<id>', 'map:<id>') to its name, its address and the state of the devices
+    on that map. The lookups shared by several shapes are done once."""
+
+    def __init__(self):
+        self._graph = None
+        self._down = None
+        self._regions = None
+
+    def graph(self):
+        """{device id: (site id, region id)} of the devices that are in the graph at all."""
+        if self._graph is None:
+            ids = ({i for pair in Dependency.objects.values_list('upstream_id', 'downstream_id') for i in pair}
+                   | set(TopologyDevice.objects.values_list('device_id', flat=True))
+                   | {i for pair in PeerLink.objects.values_list('device_a_id', 'device_b_id') for i in pair})
+            self._graph = {pk: (site, region) for pk, site, region in
+                           Device.objects.filter(pk__in=ids).values_list('pk', 'site_id', 'site__region_id')}
+        return self._graph
+
+    def regions(self):
+        if self._regions is None:
+            self._regions = _region_maps()
+        return self._regions
+
+    def down(self):
+        if self._down is None:
+            self._down = down_device_ids()
+        return self._down
+
+    def resolve(self, target):
+        """{'name', 'url', 'ids', 'state', 'info'} of the target map, or None when it does not exist (any more)."""
+        kind, _, raw = (target or '').partition(':')
+        pk = int(raw) if raw.isdigit() else None
+        graph = self.graph()
+        if target == 'all':
+            name, url, ids = 'All dependencies', graph_url(), set(graph)
+        elif kind == 'site' and pk:
+            site = Site.objects.filter(pk=pk).first()
+            if not site:
+                return None
+            name, url, ids = site.name, graph_url(site=pk), {d for d, (s, _r) in graph.items() if s == pk}
+        elif kind == 'region' and pk:
+            regions, children = self.regions()
+            if pk not in regions:
+                return None
+            tree = _region_subtree(pk, children)
+            name, url, ids = regions[pk]['name'], graph_url(region=pk), {d for d, (_s, r) in graph.items() if r in tree}
+        elif kind == 'map' and pk:
+            custom = CustomMap.objects.filter(pk=pk).first()
+            if not custom:
+                return None
+            name, url, ids = custom.name, graph_url(map=pk), set(custom.devices.values_list('pk', flat=True))
+        else:
+            return None
+        states = dict(DeviceStatus.objects.filter(device_id__in=ids).values_list('device_id', 'state'))
+        down = self.down()
+        member_states = ['down' if pk in down else ('unknown' if states.get(pk) == 'down' else states.get(pk, 'none')) for pk in ids]
+        down_count = member_states.count('down')
+        state = ('down' if down_count else 'none' if not ids else 'up' if all(s == 'up' for s in member_states)
+                 else 'unknown' if any(s == 'unknown' for s in member_states) else 'none')
+        info = f"{len(ids)} {'device' if len(ids) == 1 else 'devices'}" + (f' · {down_count} down' if down_count else '')
+        return {'name': name, 'url': url, 'ids': sorted(ids), 'state': state, 'info': info}
+
+
+def target_options(resolver=None):
+    """The maps a map shape can open, in groups for a drop-down."""
+    resolver = resolver or TargetResolver()
+    regions, _children = resolver.regions()
+    sites = {s for s, _r in resolver.graph().values()}
+    groups = [
+        ('Whole graph', [{'value': 'all', 'label': 'All dependencies'}]),
+        ('Custom maps', [{'value': f'map:{m.pk}', 'label': m.name} for m in CustomMap.objects.order_by('name')]),
+        ('Regions', sorted(({'value': f'region:{rid}', 'label': ' › '.join(r['name'] for r in _region_chain(rid, regions))} for rid in regions),
+                           key=lambda o: o['label'].lower())),
+        ('Locations', [{'value': f'site:{s.pk}', 'label': s.name} for s in Site.objects.filter(pk__in=sites).order_by('name')]),
+    ]
+    return [{'label': label, 'items': items} for label, items in groups if items]
+
+
+def shape_options(resolver=None):
+    """What the graph needs to offer the shapes in its dialogs: the kinds, the colours (with the real colours for both themes), the
+    icons a device shape can have and the maps a map shape can open."""
+    return {
+        'targets': target_options(resolver),
+        'kinds': [{'value': value, 'label': label} for value, label, *_ in ShapeKindChoices.CHOICES],
+        'colors': [{'value': value, 'label': label, **ShapeColorChoices.PALETTE[value]}
+                   for value, label, *_ in ShapeColorChoices.CHOICES],
+        'icons': [{'value': 'cloud', 'label': 'Cloud'}] + [{'value': key, 'label': label} for key, label, _pattern in ICON_RULES],
+    }
+
+
+def shape_node(shape, resolver=None):
+    """The node of a shape (a device that is not monitored, a note, a link to a map) - also returned by the API when one is added or changed.
+    A map shape also carries what the graph draws on its cloud: the state of the target map, its address and the devices to follow live."""
+    lines = [line for line in shape.text.splitlines() if line.strip()]
+    node = {
+        'id': shape.node_key,
+        'shape': True,
+        'sid': shape.pk,
+        'skind': shape.kind,
+        'label': lines[0].strip() if lines else shape.get_kind_display(),
+        'text': shape.text,
+        'color': shape.color,
+        'icon': shape.icon,
+        'external': False,
+        'cloud': False,
+        'focus': False,
+    }
+    if shape.kind == ShapeKindChoices.MAP:
+        found = (resolver or TargetResolver()).resolve(shape.target)
+        node.update({
+            'target': shape.target,
+            'map_url': found['url'] if found else '',
+            'members': found['ids'] if found else [],
+            'state': found['state'] if found else 'none',
+            'info': found['info'] if found else 'map not found',
+            'target_name': found['name'] if found else '',
+        })
+    return node
+
+
+def shape_edge(link):
+    """The line of a shape link: no arrow (it is drawn like a peer link) and no effect on outages."""
+    other = f'd{link.device_id}' if link.device_id else f's{link.other_shape_id}'
+    return {
+        'id': f'l{link.pk}',
+        'slink': True,
+        'peer': True,
+        'source': f's{link.shape_id}',
+        'target': other,
+        'pk': link.pk,
+        'type': 'link',
+        'medium': link.medium,
+        'description': '',
+        'elabel': link.label,
+        'label_text': link.label,
+        'url': '',
+        'edit_url': '',
+    }
 
 
 def _closure(start, adjacency):
@@ -340,6 +482,18 @@ def build_graph(site_id=None, region_id=None, device_id=None, focus_id=None, map
         }})
     graph_edges = _merge_cloud_links(graph_edges)
 
+    # shapes drawn on this map (not on the branch of one device) and their lines
+    shapes = [] if device_id else list(MapShape.objects.filter(scope=key))
+    shape_ids = {sh.pk for sh in shapes}
+    shown_devices = ids - external
+    resolver = TargetResolver()
+    for shape in shapes:
+        nodes.append({'data': shape_node(shape, resolver)})
+    if shapes:
+        for link in ShapeLink.objects.filter(shape__in=shapes):
+            if (link.device_id in shown_devices) if link.device_id else (link.other_shape_id in shape_ids):
+                graph_edges.append({'data': shape_edge(link)})
+
     # navigation: parent locations + neighbouring maps
     crumbs = [{'name': 'All', 'url': graph_url()}]
     title = 'All dependencies'
@@ -404,6 +558,10 @@ def build_graph(site_id=None, region_id=None, device_id=None, focus_id=None, map
         'search_url': reverse('plugins-api:netbox_dependencies-api:topology_search'),
         'icons': graph_icons(),
         'layout_url': reverse('plugins:netbox_dependencies:graph_layout'),
+        'shapes_enabled': not device_id,
+        'shape_api': reverse('plugins-api:netbox_dependencies-api:shapes'),
+        'shape_link_api': reverse('plugins-api:netbox_dependencies-api:shape_links'),
+        'shape_options': shape_options(resolver),
     }
 
 

@@ -229,6 +229,49 @@
     .dep-results .dep-result .badge { flex: 0 0 auto; }
     .dep-results .dep-empty { padding: .9rem .5rem; text-align: center; font-size: .85rem; opacity: .65; }
     #dep-edit-toggle.active { background: var(--tblr-primary, #4299e1); color: #fff; }
+    /* shapes (clouds, devices that are not monitored, notes): the dialog and the info popup */
+    .dep-float textarea { resize: vertical; min-height: 4.2rem; }
+    .dep-float .dep-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+    .dep-float .dep-kind { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .45rem .2rem; font-size: .76rem; line-height: 1.15;
+                           text-align: center; border-radius: 8px; cursor: pointer; color: inherit; background: none;
+                           border: 1px solid var(--tblr-border-color, #d0d7e2); }
+    .dep-float .dep-kind i { font-size: 1.35rem; line-height: 1; }
+    .dep-float .dep-kind:hover { background: rgba(var(--tblr-primary-rgb, 6, 111, 209), .06); }
+    .dep-float .dep-kind.on { border-color: var(--tblr-primary, #066fd1); background: rgba(var(--tblr-primary-rgb, 6, 111, 209), .1); color: var(--tblr-primary, #066fd1); }
+    .dep-swatches { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .dep-swatch { width: 26px; height: 26px; border-radius: 50%; padding: 0; cursor: pointer; border: 2px solid rgba(0, 0, 0, .18); }
+    .dep-swatch.on { box-shadow: 0 0 0 2px var(--tblr-bg-surface, #fff), 0 0 0 4px var(--tblr-primary, #066fd1); }
+    /* a shape that is open in edit mode: colours / edit / delete above it, a corner to drag its size */
+    #dep-shapebar { position: absolute; z-index: 8; display: flex; align-items: center; gap: .3rem; padding: .25rem .4rem; background: var(--tblr-bg-surface, #fff);
+                    border: 1px solid var(--tblr-border-color, #d0d7e2); border-radius: 9px; box-shadow: 0 6px 20px rgba(0, 0, 0, .16); }
+    #dep-shapebar[hidden], #dep-selbar[hidden] { display: none; }
+    #dep-shapebar .dep-swatch { width: 18px; height: 18px; border-width: 1.5px; }
+    #dep-shapebar .dep-swatch.on { box-shadow: 0 0 0 1.5px var(--tblr-bg-surface, #fff), 0 0 0 3px var(--tblr-primary, #066fd1); }
+    #dep-shapebar .btn { padding: .1rem .35rem; line-height: 1.3; }
+    #dep-shapebar .dep-sep, #dep-selbar .dep-sep { width: 1px; align-self: stretch; margin: .15rem .1rem; background: var(--tblr-border-color, #d0d7e2); }
+    /* several selected items: count, remove */
+    #dep-selbar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 8; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem;
+                  max-width: calc(100% - 20px); padding: .25rem .4rem; background: var(--tblr-bg-surface, #fff); border: 1px solid var(--tblr-border-color, #d0d7e2);
+                  border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, .16); }
+    .dep-graph-box.editing #dep-selbar { top: 58px; }
+    #dep-selbar .sel-count { padding: 0 .45rem; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+    #dep-selbar .sel-hint { padding: 0 .35rem; font-size: .8rem; opacity: .8; }
+    #dep-selbar .btn { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+    #dep-selbar .btn.wide { gap: .25rem; }
+    #dep-selbar .btn.wide { width: auto; padding: 0 .55rem; font-size: .82rem; }
+    .dep-graph-box.selecting #dep-graph { cursor: crosshair; outline: 2px dashed rgba(var(--tblr-primary-rgb, 6, 111, 209), .35); outline-offset: -2px; }
+    #dep-select-toggle.active, #dep-snap-toggle.active { background: var(--tblr-primary, #4299e1); color: #fff; }
+    #dep-pop.shp { padding: .8rem .9rem .85rem; }
+    #dep-empty-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: .65; z-index: 1; }
+    #dep-empty-hint[hidden] { display: none; }
+    #dep-pop .sh-head { display: flex; align-items: center; gap: .6rem; padding-right: 1.6rem; margin-bottom: .55rem; }
+    #dep-pop .sh-head .sh-ico { flex: 0 0 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;
+                                border: 1.5px solid var(--sh-line, #aab1bd); background: var(--sh-fill, #e6e8ec); color: var(--sh-text, #2a313d); }
+    #dep-pop .sh-head .sh-kind { font-size: .68rem; text-transform: uppercase; letter-spacing: .02em; opacity: .6; }
+    #dep-pop .sh-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; max-height: 220px; overflow: auto; }
+    #dep-pop .sh-note { margin-top: .55rem; font-size: .78rem; opacity: .65; }
+    #dep-pop .sh-links { margin-top: .45rem; font-size: .8rem; }
+    #dep-pop .sh-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; padding-top: .6rem; border-top: 1px solid var(--tblr-border-color, #e6e9ef); }
     @media print {
       .navbar, .page-header, #dep-side, #dep-split, .dep-toolbar, .dep-chips, nav.small, #dep-toasts, .card-header .btn, #dep-mini { display: none !important; }
       #dep-graph { height: 85vh; }
@@ -334,6 +377,8 @@
           </div>
           <div class="d-flex flex-wrap gap-2 align-items-center">
             {% if not graph.overview %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-legend-btn" data-bs-toggle="modal" data-bs-target="#dep-legend-modal" title="Legend and controls"><i class="mdi mdi-help-circle-outline"></i> Legend</button>{% endif %}
+            {% if not graph.overview %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-select-toggle" title="Select several items: drag a rectangle round them (Ctrl+click adds one), then move them together or align them"><i class="mdi mdi-select-drag"></i> Select</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-snap-toggle" title="Snap devices to a grid when you drop them"><i class="mdi mdi-grid"></i> Snap</button>{% endif %}
             {% if graph.can_edit and not graph.overview %}<button type="button" class="btn btn-sm btn-outline-primary" id="dep-edit-toggle" title="Add devices to the map and draw dependencies by dragging"><i class="mdi mdi-pencil-outline"></i> Edit</button>{% endif %}
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-fit">Fit</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-png" title="Download the whole map as a PNG image"><i class="mdi mdi-image-outline"></i> PNG</button>
@@ -397,11 +442,13 @@
           <div id="dep-graph"></div>
           <div id="dep-summary" aria-live="polite"></div>
           <div id="dep-pop" hidden role="dialog" aria-label="Device info"></div>
+          <div id="dep-empty-hint" hidden>This map is empty.<br>Click <strong>Edit</strong>, then <strong>Add device</strong> (or <strong>Add shape</strong>).</div>
           {% if graph.can_edit %}
             <div id="dep-editbar" hidden role="toolbar" aria-label="Edit mode">
               <span class="dep-editbar-title"><span class="dep-rec" aria-hidden="true"></span> Editing</span>
               <span class="dep-sep" aria-hidden="true"></span>
               <button type="button" class="btn btn-sm btn-ghost-primary" id="dep-add-device"><i class="mdi mdi-plus-circle-outline"></i> Add device</button>
+              {% if graph.shapes_enabled %}<button type="button" class="btn btn-sm btn-ghost-primary" id="dep-add-shape" title="Add a device that is not monitored, a note or a cloud that opens another map"><i class="mdi mdi-shape-plus-outline"></i> Add shape</button>{% endif %}
               <button type="button" class="btn btn-sm btn-ghost-secondary" id="dep-edit-help" title="How to draw links" aria-label="How to draw links"><i class="mdi mdi-help-circle-outline"></i></button>
               <span class="dep-sep" aria-hidden="true"></span>
               <button type="button" class="btn btn-sm btn-primary" id="dep-edit-done"><i class="mdi mdi-check"></i> Done</button>
@@ -410,6 +457,7 @@
                 <div class="dep-help-row"><i class="mdi mdi-link-variant"></i><div><strong>Peer link</strong> (equal devices): hold <kbd>Shift</kbd> when you let go.</div></div>
                 <div class="dep-help-row"><i class="mdi mdi-swap-vertical"></i><div><strong>Reverse:</strong> right-click a link, then <em>Reverse direction</em>.</div></div>
                 <div class="dep-help-row"><i class="mdi mdi-link-variant-off"></i><div><strong>Delete:</strong> click a link, then <em>Delete link</em> (or the Delete key).</div></div>
+                <div class="dep-help-row"><i class="mdi mdi-shape-outline"></i><div><strong>Shapes</strong> (a device that is not monitored - with a cloud icon for a network -, a note, or a <em>Map</em> cloud that opens another map): <em>Add shape</em>. Click one to edit or delete it; link it to a device or another shape by dragging from its dot (a plain line, no effect on outages).</div></div>
                 <div class="text-muted mt-1">Let go on empty space to cancel. Esc cancels too.</div>
               </div>
             </div>
@@ -454,9 +502,12 @@
               <h6 class="text-uppercase text-muted small">Links (click a link for details, right-click to change its medium or reverse it)</h6>
               <div id="dep-leg-media"></div>
               <div class="dep-leg-row"><span class="sw"><svg width="70" height="14"><line x1="2" y1="7" x2="68" y2="7" stroke="#868e96" stroke-width="2"/></svg></span>Peer link: equal devices, no arrow, no effect on outages</div>
+              <div class="dep-leg-row"><span class="sw"><svg width="70" height="14"><line x1="2" y1="7" x2="68" y2="7" stroke="#868e96" stroke-width="2"/></svg></span>Line to a shape: only documents the map, no effect on outages</div>
               <h6 class="text-uppercase text-muted small mt-3">Device icons</h6>
               <div id="dep-leg-icons" class="row row-cols-2 g-1 small"></div>
               <div class="text-muted small mt-1">Chosen from the device role, then its model, then its name.</div>
+              <h6 class="text-uppercase text-muted small mt-3">Shapes (drawn by hand, no status)</h6>
+              <div id="dep-leg-shapes"></div>
               <h6 class="text-uppercase text-muted small mt-3">Other</h6>
               <div class="dep-leg-row"><span class="sw"><svg width="62" height="28" viewBox="0 0 200 90"><g fill="#566a80"><ellipse cx="100" cy="45" rx="80" ry="31"/><circle cx="27" cy="45" r="21"/><circle cx="173" cy="45" r="21"/><circle cx="55" cy="31" r="22"/><circle cx="87" cy="24" r="24"/><circle cx="121" cy="24" r="24"/><circle cx="150" cy="31" r="22"/><circle cx="55" cy="60" r="21"/><circle cx="87" cy="66" r="21"/><circle cx="121" cy="66" r="21"/><circle cx="150" cy="60" r="21"/></g></svg></span>Another location (click opens its map); the link label shows the remote device</div>
             </div>
@@ -466,6 +517,7 @@
             <li>Click a device: info popup next to it (description, status, IP, …). Right-click a device (long-press on a touch screen): <em>Highlight dependents</em> (everything below it; Esc or a click on empty space clears it).</li>
             <li>Double-click a device to open it. Drag devices to arrange; the layout of this map is saved automatically.</li>
             <li>Click a link for its details; right-click it (long-press on a touch screen) to set its medium (Ethernet, optical, radio, VPN, LTE / 5G, satellite) or to <strong>reverse its direction</strong> (upstream and downstream swap places; the same dependency).</li>
+            <li><strong>Select</strong> (above the graph): drag a rectangle round several items, or Ctrl+click them; they move together, and in the edit mode they can be removed from the map (after a confirmation). <strong>Snap</strong> puts dropped devices on a grid. Esc leaves the selection.</li>
             <li>Search: Enter zooms to the matches, Esc clears. Filters hide devices and links by status, role, type and medium.</li>
           </ul>
         </div>
@@ -805,7 +857,8 @@
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
     var countEl = document.getElementById('dep-count');
-    if (!data.nodes.length) {
+    // an empty map that may be edited (a new custom map) is still drawn: the edit mode is where its first device or shape is added
+    if (!data.nodes.length && !(data.can_edit && !data.too_large)) {
       countEl.textContent = data.too_large ? data.too_large.nodes + ' devices (not drawn)' : '0 devices';
       var emptyBox = document.getElementById('dep-graph');
       if (data.too_large) {
@@ -839,6 +892,16 @@
     }
     function svgUri(svg) { return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg); }
     function prepareNode(d) {
+      if (d.shape && d.skind === 'map') {      // a cloud that opens another map: its name and what is on that map
+        d.plabel = d.label + '\n' + d.info;
+        d.sub = '';
+        return d;
+      }
+      if (d.shape) {            // a shape drawn by hand: its text is the label, it has no role, status or subtitle
+        d.plabel = (d.text || '').split('\n').map(function (l) { return l.trim(); }).join('\n').trim();
+        d.sub = '';
+        return d;
+      }
       d.plabel = d.cloud ? d.label + '\n' + d.info : d.label;
       d.icon = d.cloud ? '' : iconFor(d.role, d.dtype, d.label);
       d.sub = d.cloud ? '' : (d.dtype || d.role || '');
@@ -926,6 +989,50 @@
       return SUB_CACHE[key];
     }
 
+    // ---- shapes drawn by hand: a cloud, a device that is not monitored, a note (colours come from the server, one set per theme)
+    var SHAPE_OPT = data.shape_options || {kinds: [], colors: [], icons: []};
+    var SHAPE_COLOR = {};
+    SHAPE_OPT.colors.forEach(function (c) { SHAPE_COLOR[c.value] = c; });
+    var SHAPE_KIND_ICON = {device: 'mdi-eye-off-outline', note: 'mdi-note-text-outline', map: 'mdi-cloud-outline'};
+    var SHAPE_KIND_DEFAULT_COLOR = {device: 'gray', note: 'yellow', map: 'blue'};
+    var SHAPE_KIND_HINT = {
+      device: 'A device that exists but is not monitored (or is not in NetBox), or a network that is not a device: pick the Cloud icon. It has no status and does not affect outages.',
+      note: 'A free note on the map: a battery, a power source, a reminder.',
+      map: 'A cloud that opens another map (a custom map, a location, a region or the whole graph) and shows its state: red when something on it is down.'};
+    function shapeColors(colorKey) {
+      var c = SHAPE_COLOR[colorKey] || SHAPE_COLOR.gray || {light: {fill: '#e6e8ec', line: '#aab1bd', text: '#2a313d'}, dark: {fill: '#3a4452', line: '#7d8a9c', text: '#e3e8ef'}};
+      return isDark() ? c.dark : c.light;
+    }
+    function sc(n) { return shapeColors(n.data('color')); }
+    // size of a shape from its text (the text is wrapped by Cytoscape at `tw`)
+    function shapeBox(n) {
+      var d = n.data(), text = d.plabel || '', raw = text.split('\n');
+      var longest = Math.max.apply(null, raw.map(function (l) { return l.length; }).concat([4]));
+      var w, h, tw;
+      if (d.skind === 'device') {
+        w = Math.max(116, Math.min(320, longest * 7.3 + 22 + 38)); tw = w - 50;
+        var dl = raw.reduce(function (t, l) { return t + Math.max(1, Math.ceil(l.length * 7.3 / tw)); }, 0);
+        h = Math.max(40, dl * 16 + 22);
+      } else {
+        w = Math.max(84, Math.min(300, longest * 7 + 28)); tw = w - 22;
+        var nl = raw.reduce(function (t, l) { return t + Math.max(1, Math.ceil(l.length * 7 / tw)); }, 0);
+        h = Math.max(34, nl * 16 + 18);
+      }
+      return {w: Math.round(w), h: Math.round(h), tw: Math.round(tw)};
+    }
+    var SHAPE_IMG = {};
+    function shapeBadgeUri(icon, c) {
+      var key = 'b|' + icon + '|' + c.line + '|' + c.text;
+      if (!SHAPE_IMG[key]) {
+        var glyph = icon && ICON_PATHS[icon]
+          ? '<g transform="translate(6.5 6.5) scale(0.6667)"><path fill="' + c.text + '" d="' + ICON_PATHS[icon] + '"/></g>'
+          : '<circle cx="14" cy="14" r="4" fill="' + c.text + '"/>';
+        SHAPE_IMG[key] = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="14" fill="' +
+          c.line + '"/>' + glyph + '</svg>');
+      }
+      return SHAPE_IMG[key];
+    }
+
     // ---- edges: smooth S-curves that leave the parent and enter the child vertically (like an org chart)
     function curveOf(e) {
       var a = e.source().position(), b = e.target().position();
@@ -984,6 +1091,32 @@
           'text-max-width': 135, 'font-size': 11, 'font-weight': 600, 'text-valign': 'center',
           'underlay-opacity': 0
         }},
+        // shapes drawn by hand: no status, no badge of a role; the colour is the user's choice
+        {selector: 'node[?shape]', style: {
+          'shape': 'round-rectangle', 'corner-radius': 9, 'label': 'data(plabel)', 'text-wrap': 'wrap', 'text-justification': 'center',
+          'font-size': 12, 'font-weight': 600, 'text-margin-x': 0, 'text-margin-y': 0,
+          'color': function (n) { return sc(n).text; },
+          'width': function (n) { return shapeBox(n).w; }, 'height': function (n) { return shapeBox(n).h; },
+          'text-max-width': function (n) { return shapeBox(n).tw; },
+          'background-color': function (n) { return sc(n).fill; }, 'background-opacity': 1,
+          'border-width': 1.5, 'border-style': 'solid', 'border-color': function (n) { return sc(n).line; },
+          'background-image': 'none', 'background-fit': 'none', 'bounds-expansion': 8
+        }},
+        {selector: 'node[skind = "note"]', style: {'text-justification': 'left', 'corner-radius': 6}},
+        {selector: 'node[skind = "device"]', style: {
+          'border-width': 2, 'border-style': 'dashed', 'text-margin-x': 17,
+          'background-image': function (n) { return shapeBadgeUri(n.data('icon'), sc(n)); },
+          'background-width': [26], 'background-height': [26], 'background-position-x': ['6px'], 'background-position-y': ['50%'],
+          'background-repeat': 'no-repeat', 'background-clip': 'none'
+        }},
+        {selector: 'node[skind = "map"]', style: {
+          'shape': 'ellipse', 'background-opacity': 0, 'border-width': 0, 'width': 190, 'height': 88, 'corner-radius': 0,
+          'background-width': '100%', 'background-height': '100%', 'background-fit': 'none', 'background-clip': 'none',
+          'background-position-x': '50%', 'background-position-y': '50%', 'text-margin-x': 0,
+          'background-image': function (n) { return CLOUD[isDark() ? 'dark' : 'light'][effState(n)] || CLOUD.light.none; },
+          'color': function () { return pal().text; },
+          'text-max-width': 135, 'font-size': 11, 'font-weight': 600, 'text-valign': 'center', 'underlay-opacity': 0
+        }},
         {selector: 'node[?focus]', style: {'border-width': 3, 'border-color': '#4299e1'}},
         {selector: 'node[?suppressed]', style: {'border-style': 'dashed', 'opacity': 0.6}},
         {selector: 'node[?stale][!suppressed]', style: {'border-style': 'dotted', 'border-width': 2.5, 'border-color': '#f59f00'}},
@@ -993,6 +1126,7 @@
         }},
         {selector: 'node.match', style: {'border-width': 3, 'border-color': '#ffd43b'}},
         {selector: 'node.picked', style: {'border-width': 3, 'border-color': '#4299e1'}},
+        {selector: 'node:selected', style: {'border-width': 3, 'border-color': '#4299e1', 'underlay-color': '#4299e1', 'underlay-opacity': 0.25, 'underlay-padding': 7}},
         {selector: 'node.edit-target', style: {'border-width': 4, 'border-color': '#4299e1', 'underlay-color': '#4299e1', 'underlay-opacity': 0.3, 'underlay-padding': 8}},
         {selector: 'node.hl-src', style: {'border-width': 3.5, 'border-color': '#066fd1',
                                           'underlay-color': '#066fd1', 'underlay-opacity': 0.3, 'underlay-padding': 8}},
@@ -1210,11 +1344,13 @@
       document.getElementById('dep-leg-media').appendChild(row);
     });
 
+    function edgeApi(edge) { return edge.data('slink') ? data.shape_link_api : (edge.data('peer') ? data.peer_api : data.dependency_api); }
+    function linkSep(edge) { return edge.data('slink') ? ' — ' : (edge.data('peer') ? ' ↔ ' : ' → '); }
     function setMedium(edge, medium) {
       var old = edge.data('medium');
       if (old === medium) { return; }
       edge.data('medium', medium);   // redraw immediately, revert on failure
-      fetch((edge.data('peer') ? data.peer_api : data.dependency_api) + edge.data('pk') + '/', {
+      fetch(edgeApi(edge) + edge.data('pk') + '/', {
         method: 'PATCH', credentials: 'same-origin',
         headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'Accept': 'application/json'},
         body: JSON.stringify({medium: medium})
@@ -1309,7 +1445,7 @@
 
     function showCtx(edge, x, y) {
       ctx.innerHTML = '';
-      ctx.appendChild(el('h6', {class: 'dropdown-header', text: edge.source().data('label') + (edge.data('peer') ? ' ↔ ' : ' → ') + edge.target().data('label')}));
+      ctx.appendChild(el('h6', {class: 'dropdown-header', text: edge.source().data('label') + linkSep(edge) + edge.target().data('label')}));
       MEDIA.forEach(function (m) {
         var item = el('button', {type: 'button', class: 'dropdown-item d-flex align-items-center gap-2' + (canSave ? '' : ' disabled')},
           [mediumSwatch(m), el('span', {text: MEDIUM_LABEL[m]})]);
@@ -1381,7 +1517,7 @@
       if (!q) { return null; }
       return cy.nodes().filter(function (n) {
         var d = n.data();
-        return [d.label, d.ip, d.site, d.role, d.dtype].some(function (v) { return (v || '').toLowerCase().indexOf(q) >= 0; });
+        return [d.label, d.text, d.ip, d.site, d.role, d.dtype].some(function (v) { return (v || '').toLowerCase().indexOf(q) >= 0; });
       });
     }
     function runSearch() {
@@ -1424,7 +1560,7 @@
     }
     var roles = [];
     data.nodes.forEach(function (n) {
-      if (!n.data.cloud && roles.indexOf(roleKey(n.data)) < 0) { roles.push(roleKey(n.data)); }
+      if (!n.data.cloud && !n.data.shape && roles.indexOf(roleKey(n.data)) < 0) { roles.push(roleKey(n.data)); }
     });
     roles.sort();
     buildCheckboxes('dep-f-states', ['up', 'down', 'unknown', 'none'], filters.states, function (k) { return STATE_LABEL[k]; });
@@ -1469,13 +1605,13 @@
         }
         cy.nodes().forEach(function (n) {
           var d = n.data(), ok = true;
-          if (!d.cloud) { ok = filters.states[d.state] !== false && filters.roles[roleKey(d)] !== false; }
+          if (!d.cloud && !d.shape) { ok = filters.states[d.state] !== false && filters.roles[roleKey(d)] !== false; }
           if (ok && keep) { ok = keep.anySame(n); }
           n.toggleClass('hidden', !ok);
         });
         cy.edges().forEach(function (e) {
           e.toggleClass('hiddenType', filters.types[e.data('type')] === false || filters.media[e.data('medium')] === false ||
-            (!!e.data('peer') && !filters.peers));
+            (!!e.data('peer') && !e.data('slink') && !filters.peers));
         });
         cy.edges().toggleClass('nolabel', !filters.labels);
       });
@@ -1486,19 +1622,26 @@
       scheduleMini();
     }
     function updateCount() {
-      var all = cy.nodes().filter(function (n) { return !n.data('cloud'); });
+      var all = cy.nodes().filter(function (n) { return !n.data('cloud') && !n.data('shape'); });
       var shown = all.filter(function (n) { return !n.hasClass('hidden'); });
+      var shapeCount = cy.nodes('[?shape]').length;
       countEl.textContent = (shown.length === all.length ? all.length : shown.length + ' of ' + all.length) +
-        ' devices, ' + cy.edges().reduce(function (t, e) { return t + (e.data('count') || 1); }, 0) + ' dependencies';
+        ' devices, ' + cy.edges().filter(function (e) { return !e.data('slink'); }).reduce(function (t, e) { return t + (e.data('count') || 1); }, 0) + ' dependencies' +
+        (shapeCount ? ', ' + shapeCount + (shapeCount === 1 ? ' shape' : ' shapes') : '');
+      var emptyHint = document.getElementById('dep-empty-hint');
+      if (emptyHint) { emptyHint.hidden = cy.nodes().length > 0; }
     }
     updateCount();
 
     // ---- device info: a small popup next to the node
     var pop = document.getElementById('dep-pop');
     // hooks of the edit mode (filled in further below): the popups ask it for extra buttons
-    var depEdit = {on: false, nodeButtons: function () { return []; }, edgeButtons: function () { return []; }, itemButtons: function () { return []; }};
+    var depEdit = {on: false, nodeButtons: function () { return []; }, edgeButtons: function () { return []; }, itemButtons: function () { return []; },
+                   shapeButtons: function () { return []; }, editShape: null, sync: function () {},
+                   bulkRemovable: function () { return {items: [], skipped: 0}; }, bulkRemove: function () { return Promise.resolve(); }};
     var detailNode = null;
     function positionPop() {
+      depEdit.sync();                       // the colour bar and the resize corner of an open shape follow it
       if (!detailNode || pop.hidden) { return; }
       if (detailNode.removed() || detailNode.hasClass('hidden') || detailNode.hasClass('hiddenType')) { showDetail(null); return; }
       var bb = detailNode.renderedBoundingBox({includeLabels: false, includeOverlays: false});
@@ -1547,7 +1690,7 @@
         list.appendChild(el('div', {class: 'mg-item'}, [
           el('span', {class: 'mg-dir', title: dirTitle}, [el('i', {class: 'mdi ' + icon})]), main, el('div', {class: 'mg-acts'}, acts)]));
       });
-      pop.innerHTML = ''; pop.classList.remove('dev'); pop.classList.add('mrg');
+      pop.innerHTML = ''; pop.classList.remove('dev', 'shp'); pop.classList.add('mrg');
       [close, head, list].forEach(function (k) { pop.appendChild(k); });
       pop.hidden = false;
       positionPop();
@@ -1562,7 +1705,19 @@
       close.addEventListener('click', function () { showDetail(null); });
       var s = edge.source().data(), t = edge.target().data();
       var title = el('h5', {class: 'mb-2 pe-3'}, [
-        el('span', {text: s.label}), el('span', {class: 'text-muted mx-1', text: d.peer ? '↔' : '→'}), el('span', {text: t.label})]);
+        el('span', {text: s.label}), el('span', {class: 'text-muted mx-1', text: d.slink ? '—' : (d.peer ? '↔' : '→')}), el('span', {text: t.label})]);
+      if (d.slink) {          // a line to a shape: only documents the map
+        var skids = [close, title, row('Medium', [mediumSwatch(d.medium), el('span', {class: 'ms-1', text: MEDIUM_LABEL[d.medium] || d.medium})])];
+        if (d.label_text) { skids.push(row('Label', [document.createTextNode(d.label_text)])); }
+        skids.push(el('div', {class: 'text-muted small mt-1', text: 'A line drawn on the map. It does not affect the outage analysis.'}));
+        var sacts = depEdit.edgeButtons(edge);
+        if (sacts.length) { skids.push(el('div', {class: 'd-flex flex-wrap gap-2 border-top mt-2 pt-2'}, sacts)); }
+        pop.innerHTML = ''; pop.classList.remove('dev', 'mrg', 'shp');
+        skids.forEach(function (k) { pop.appendChild(k); });
+        pop.hidden = false;
+        positionPop();
+        return;
+      }
       var kids = [
         close, title,
         row('Medium', [mediumSwatch(d.medium), el('span', {class: 'ms-1', text: MEDIUM_LABEL[d.medium] || d.medium})]),
@@ -1583,7 +1738,7 @@
       if (canSave && !d.peer) { actions.push(reverseButton(function () { reverseLink(edge); })); }
       depEdit.edgeButtons(edge).forEach(function (b) { actions.push(b); });
       kids.push(el('div', {class: 'd-flex flex-wrap gap-2 border-top mt-2 pt-2'}, actions));
-      pop.innerHTML = ''; pop.classList.remove('dev', 'mrg');
+      pop.innerHTML = ''; pop.classList.remove('dev', 'mrg', 'shp');
       kids.forEach(function (k) { pop.appendChild(k); });
       pop.hidden = false;
       positionPop();
@@ -1591,7 +1746,9 @@
     function showDetail(node) {
       cy.elements().removeClass('picked');
       if (node && node.isEdge()) { showEdgeDetail(node); return; }
-      if (!node || node.data('cloud')) { detailNode = null; pop.hidden = true; return; }
+      if (node && node.data('cloud') && depEdit.on) { showCloudDetail(node); return; }
+      if (!node || node.data('cloud')) { detailNode = null; pop.hidden = true; depEdit.sync(); return; }
+      if (node.data('shape')) { showShapeDetail(node); return; }
       detailNode = node;
       node.addClass('picked');
       var d = node.data();
@@ -1715,13 +1872,135 @@
       if (more.length) { kids.push(el('div', {class: 'dc-more'}, more)); }
 
       pop.innerHTML = '';
-      pop.classList.remove('mrg'); pop.classList.add('dev');
+      pop.classList.remove('mrg', 'shp'); pop.classList.add('dev');
+      kids.forEach(function (k) { pop.appendChild(k); });
+      pop.hidden = false;
+      positionPop();
+    }
+    // a shape: what is written on it and, in edit mode, buttons to change or delete it
+    function showShapeDetail(node) {
+      detailNode = node;
+      node.addClass('picked');
+      var d = node.data(), c = sc(node);
+      var close = el('button', {type: 'button', class: 'dep-close', title: 'Close', 'aria-label': 'Close', text: '×'});
+      close.addEventListener('click', function () { showDetail(null); });
+      var ico = el('span', {class: 'sh-ico'}, [el('i', {class: 'mdi ' + (SHAPE_KIND_ICON[d.skind] || 'mdi-shape-outline')})]);
+      ico.style.setProperty('--sh-fill', c.fill); ico.style.setProperty('--sh-line', c.line); ico.style.setProperty('--sh-text', c.text);
+      var kindLabel = (SHAPE_OPT.kinds.filter(function (k) { return k.value === d.skind; })[0] || {}).label || 'Shape';
+      var kids = [close, el('div', {class: 'sh-head'}, [ico, el('div', {}, [el('div', {class: 'sh-kind', text: kindLabel})])]),
+                  el('div', {class: 'sh-text', text: d.skind === 'map' ? d.label + ' · ' + d.info : (d.text || '')})];
+      if (d.skind === 'map') {
+        kids.push(d.map_url ? el('a', {class: 'btn btn-sm btn-primary mb-2', href: d.map_url}, [el('i', {class: 'mdi mdi-open-in-new'}), ' Open ' + (d.target_name || 'the map')])
+                            : el('div', {class: 'alert alert-warning py-1 px-2 small mb-2', text: 'The map this shape opened no longer exists. Change the shape to point at another map.'}));
+      }
+      kids.push(el('div', {class: 'sh-note', text: SHAPE_KIND_HINT[d.skind] || ''}));
+      var linked = node.connectedEdges('[?slink]');
+      if (linked.length) { kids.push(el('div', {class: 'sh-links', text: linked.length + (linked.length === 1 ? ' line' : ' lines') + ' to other items on this map.'})); }
+      var acts = depEdit.shapeButtons(node);
+      if (acts.length) { kids.push(el('div', {class: 'sh-actions'}, acts)); }
+      pop.innerHTML = ''; pop.classList.remove('dev', 'mrg'); pop.classList.add('shp');
+      kids.forEach(function (k) { pop.appendChild(k); });
+      pop.hidden = false;
+      positionPop();
+    }
+    // a cloud of another location while editing: a click selects it (it can be dragged) instead of leaving the page
+    function showCloudDetail(node) {
+      detailNode = node;
+      node.addClass('picked');
+      var d = node.data(), c = shapeColors('blue');
+      var close = el('button', {type: 'button', class: 'dep-close', title: 'Close', 'aria-label': 'Close', text: '×'});
+      close.addEventListener('click', function () { showDetail(null); });
+      var ico = el('span', {class: 'sh-ico'}, [el('i', {class: 'mdi mdi-cloud-outline'})]);
+      ico.style.setProperty('--sh-fill', c.fill); ico.style.setProperty('--sh-line', c.line); ico.style.setProperty('--sh-text', c.text);
+      var kids = [close, el('div', {class: 'sh-head'}, [ico, el('div', {}, [el('div', {class: 'sh-kind', text: 'Another location'})])]),
+                  el('div', {class: 'sh-text', text: d.label + ' · ' + d.info}),
+                  el('a', {class: 'btn btn-sm btn-primary mb-2', href: d.map_url}, [el('i', {class: 'mdi mdi-open-in-new'}), ' Open ' + d.label]),
+                  el('div', {class: 'sh-note', text: 'It is on this map because devices here are linked to devices there, so there is nothing to edit on it: you can drag it where you want it.'})];
+      pop.innerHTML = ''; pop.classList.remove('dev', 'mrg'); pop.classList.add('shp');
       kids.forEach(function (k) { pop.appendChild(k); });
       pop.hidden = false;
       positionPop();
     }
     cy.on('pan zoom resize position', positionPop);
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !pop.hidden && !searchEl.value) { showDetail(null); } });
+
+    // ---- selecting several items: the Select mode (drag a rectangle), Ctrl+click adds one; move them together, remove them (edit mode, after a confirmation), snap to a grid
+    var selectMode = false, snapOn = lsGet('depSnap', '0') === '1', GRID = 20;
+    var selectBtn = document.getElementById('dep-select-toggle'), snapBtn = document.getElementById('dep-snap-toggle');
+    var selBar = el('div', {id: 'dep-selbar', role: 'toolbar', 'aria-label': 'Selected items'});
+    selBar.hidden = true;
+    pop.parentNode.appendChild(selBar);
+    function selected() { return cy.nodes(':selected').filter(function (n) { return !n.hasClass('hidden'); }); }
+    function snapNodes(nodes) {
+      cy.batch(function () {
+        nodes.forEach(function (n) { n.position({x: Math.round(n.position('x') / GRID) * GRID, y: Math.round(n.position('y') / GRID) * GRID}); });
+      });
+    }
+    var confirmRemove = false;
+    function paintSelBar() {
+      var sel = selected(), n = sel.length;
+      selBar.innerHTML = '';
+      if (!selectMode && n < 2) { confirmRemove = false; selBar.hidden = true; return; }
+      selBar.hidden = false;
+      function btn(icon, title, onClick, extraClass, text) {
+        var b = el('button', {type: 'button', class: 'btn btn-sm ' + (extraClass || 'btn-ghost-secondary') + (text ? ' wide' : ''), title: title, 'aria-label': title},
+                   [el('i', {class: 'mdi ' + icon})].concat(text ? [' ' + text] : []));
+        b.addEventListener('click', onClick);
+        return b;
+      }
+      if (n < 2) {
+        confirmRemove = false;
+        selBar.appendChild(el('span', {class: 'sel-hint', text: n ? '1 selected. ' : 'Drag a rectangle round the items, Ctrl+click adds one.'}));
+        selBar.appendChild(btn('mdi-check', 'Leave the select mode (Esc)', function () { setSelectMode(false); }, null, 'Done'));
+        return;
+      }
+      // what the edit mode may remove from this map: shapes and devices without links (a device with links is deleted link by link)
+      var removable = depEdit.on && data.can_delete ? depEdit.bulkRemovable(sel) : {items: [], skipped: 0};
+      if (confirmRemove && removable.items.length) {
+        var names = removable.items.length + (removable.items.length === 1 ? ' item' : ' items');
+        selBar.appendChild(el('span', {class: 'sel-count', text: 'Remove ' + names + ' from this map?'}));
+        if (removable.skipped) { selBar.appendChild(el('span', {class: 'sel-hint', text: '(' + removable.skipped + ' not removable stay)'})); }
+        selBar.appendChild(btn('mdi-delete-outline', 'Remove them', function () {
+          var items = removable.items;
+          confirmRemove = false;
+          depEdit.bulkRemove(items);
+        }, 'btn-danger', 'Remove'));
+        selBar.appendChild(btn('mdi-close', 'Cancel', function () { confirmRemove = false; paintSelBar(); }, null, 'Cancel'));
+        return;
+      }
+      confirmRemove = false;
+      selBar.appendChild(el('span', {class: 'sel-count', text: n + ' selected'}));
+      if (removable.items.length) {
+        selBar.appendChild(el('span', {class: 'dep-sep'}));
+        selBar.appendChild(btn('mdi-delete-outline', 'Remove the selected items from this map' + (removable.skipped ? ' (' + removable.skipped + ' cannot be removed here)' : ''),
+                               function () { confirmRemove = true; paintSelBar(); }, 'btn-ghost-danger', 'Remove ' + removable.items.length));
+      }
+      selBar.appendChild(el('span', {class: 'dep-sep'}));
+      selBar.appendChild(btn('mdi-close', 'Clear the selection (Esc)', function () { cy.elements().unselect(); }));
+    }
+    var selTimer = null;
+    cy.on('select unselect remove', function () { confirmRemove = false; clearTimeout(selTimer); selTimer = setTimeout(paintSelBar, 30); });
+    function setSelectMode(on) {
+      selectMode = on;
+      cy.userPanningEnabled(!on);                           // without panning a drag on empty space draws the selection rectangle
+      cy.selectionType(on ? 'additive' : 'single');
+      if (selectBtn) { selectBtn.classList.toggle('active', on); }
+      pop.parentNode.classList.toggle('selecting', on);
+      if (on) { showDetail(null); } else { cy.elements().unselect(); }
+      paintSelBar();
+    }
+    if (selectBtn) { selectBtn.addEventListener('click', function () { setSelectMode(!selectMode); }); }
+    function paintSnap() { if (snapBtn) { snapBtn.classList.toggle('active', snapOn); snapBtn.setAttribute('aria-pressed', snapOn ? 'true' : 'false'); } }
+    paintSnap();
+    if (snapBtn) { snapBtn.addEventListener('click', function () { snapOn = !snapOn; lsSet('depSnap', snapOn ? '1' : '0'); paintSnap(); }); }
+    cy.on('dragfree', 'node', function (evt) {
+      if (!snapOn) { return; }
+      snapNodes(evt.target.selected() ? cy.nodes(':selected') : evt.target);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape' || /INPUT|TEXTAREA|SELECT/.test((ev.target || {}).tagName || '')) { return; }
+      if (cy.nodes(':selected').length) { cy.elements().unselect(); } else if (selectMode) { setSelectMode(false); }
+    });
 
     // ---- outage simulation
     var failed = [];
@@ -1773,9 +2052,10 @@
 
     // left click = device info (a cloud opens its map)
     cy.on('tap', 'node', function (evt) {
-      if (justHeld()) { return; }                       // the release of a long-press
+      if (justHeld() || selectMode) { return; }         // the release of a long-press; in the select mode a click only selects
       var node = evt.target;
-      if (node.data('external')) { window.location.href = node.data('map_url'); return; }
+      if (node.data('external') && !depEdit.on) { window.location.href = node.data('map_url'); return; }     // while editing a click only selects it
+      if (node.data('skind') === 'map' && node.data('map_url') && !depEdit.on) { window.location.href = node.data('map_url'); return; }
       showDetail(node);
     });
     // ---- highlight of the dependents: everything below a device (only dependencies, peer links do not count)
@@ -1848,13 +2128,13 @@
     // right click on a device = its menu
     cy.on('cxttap', 'node', function (evt) {
       var node = evt.target;
-      if (node.data('external')) { return; }
+      if (node.data('external') || node.data('shape')) { return; }
       var oe = evt.originalEvent || {};
       showNodeCtx(node, oe.clientX || 0, oe.clientY || 0);
     });
     cy.on('taphold', 'node', function (evt) {           // touch screens have no right click: a long-press opens the same menu
       var node = evt.target;
-      if (!isTouch(evt) || node.data('external')) { return; }
+      if (!isTouch(evt) || node.data('external') || node.data('shape')) { return; }
       var pt = clientPoint(evt);
       ctxHoldAt = Date.now();
       showNodeCtx(node, pt.x, pt.y);
@@ -1867,10 +2147,16 @@
     cy.on('tap', function (evt) { if (evt.target === cy && !justHeld()) { clearSimulation(); } });
     cy.on('dbltap', 'node', function (evt) {
       var d = evt.target.data();
+      if (d.shape) { if (depEdit.on && depEdit.editShape) { depEdit.editShape(evt.target); } return; }      // a shape has no page: in edit mode it opens its dialog
       window.location.href = d.external ? d.map_url : d.url;
     });
     cy.on('mouseover', 'node', function (evt) {
       var d = evt.target.data();
+      if (d.shape && d.skind === 'map') {
+        cy.container().title = d.map_url ? 'Map ' + (d.target_name || d.label) + ' · ' + d.info + (depEdit.on ? '' : ' — click to open it') : 'The map this shape opened no longer exists';
+        return;
+      }
+      if (d.shape) { cy.container().title = d.text || ''; return; }
       if (d.cloud) { cy.container().title = 'Location ' + d.label + ' · ' + d.info + ' — click to open its map'; return; }
       var lines = [d.label + (d.site ? ' · ' + d.site : '') + (d.role ? ' · ' + d.role : '') + ' · ' + d.state];
       if (d.description) { lines.push('', d.description); }
@@ -1978,13 +2264,23 @@
       var wentDown = [];
       cy.batch(function () {
         cy.nodes().forEach(function (n) {
-          if (n.data('cloud')) { return; }
+          if (n.data('cloud') || n.data('shape')) { return; }
           var id = n.data('devid'), st = res.states[id];
           var state = st ? st[0] : 'none';
           if (!firstLoad && state === 'down' && n.data('state') !== 'down' && !suppressedNow[id]) { wentDown.push(n.data('label')); }
           n.data({state: state, source: st ? st[1] : '', detail: st ? st[2] : '', since: st ? st[3] : '', suppressed: suppressedNow[id] || null,
                   stale: !!(st && st[4]), checked: st && st[5] ? st[5] : ''});
           n.toggleClass('root', !!rootIds[id]);
+        });
+        cy.nodes('[skind = "map"]').forEach(function (c) {         // the clouds that open a map follow the devices of that map
+          var ids = c.data('members') || [];
+          if (!c.data('map_url')) { return; }
+          var st = ids.map(function (dev) { var s = res.states[dev]; return suppressedNow[dev] ? 'up' : (s ? s[0] : 'none'); });
+          var downN = st.filter(function (x) { return x === 'down'; }).length;
+          var cs = downN ? 'down' : !ids.length ? 'none' : st.every(function (x) { return x === 'up'; }) ? 'up'
+            : st.some(function (x) { return x === 'unknown'; }) ? 'unknown' : 'none';
+          var inf = ids.length + (ids.length === 1 ? ' device' : ' devices') + (downN ? ' · ' + downN + ' down' : '');
+          c.data({state: cs, info: inf, plabel: c.data('label') + '\n' + inf});
         });
         Object.keys(members).forEach(function (cid) {
           var states = members[cid].map(function (dev) { var s = res.states[dev]; return suppressedNow[dev] ? 'up' : (s ? s[0] : 'none'); });
@@ -2029,6 +2325,20 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshLive(); } });
     refreshLive();   // right after loading: root causes + current states (without notifications)
 
+    // legend: the shapes
+    (function () {
+      var box = document.getElementById('dep-leg-shapes');
+      if (!box) { return; }
+      function row(swatch, text) { box.appendChild(el('div', {class: 'dep-leg-row'}, [el('span', {class: 'sw'}, [swatch]), text])); }
+      var light = shapeColors('yellow'), grey = shapeColors('gray');
+      var dev = el('span', {class: 'dot'}); dev.style.cssText = 'width:34px;height:20px;border-radius:6px;background:' + grey.fill + ';border:2px dashed ' + grey.line;
+      row(dev, 'Device that is not monitored (or not in NetBox), with an icon - for example a cloud for a network: no status, no effect on outages');
+      var note = el('span', {class: 'dot'}); note.style.cssText = 'width:34px;height:20px;border-radius:4px;background:' + light.fill + ';border:1.5px solid ' + light.line;
+      row(note, 'Note');
+      var cl = new Image(); cl.width = 46; cl.alt = ''; cl.src = CLOUD[isDark() ? 'dark' : 'light'].up;
+      row(cl, 'Map: a cloud you draw that opens another map (a custom map, a location, a region) and shows its state');
+    })();
+
     // legend: the icon set
     (function () {
       var box = document.getElementById('dep-leg-icons');
@@ -2056,7 +2366,7 @@
       rubber.style.display = 'none';
       box.appendChild(rubber);
       var rubberLine = rubber.querySelector('line');
-      var handleNode = null, hideTimer = null, overHandle = false, dragging = null, linkPop = null, addPop = null;
+      var handleNode = null, hideTimer = null, overHandle = false, dragging = null, linkPop = null, addPop = null, shapePop = null;
 
       function hideHandle() { handle.hidden = true; handleNode = null; }
       function showHandle(node) {
@@ -2185,13 +2495,16 @@
         var d = edge.data();
         cy.remove(edge);
         data.edges = data.edges.filter(function (e) { return e.data.id !== d.id; });
-        var first = parseInt(d.source.slice(1), 10), second = parseInt(d.target.slice(1), 10);
-        if (d.peer) { bump(first, 'peers', -1); bump(second, 'peers', -1); } else { bump(first, 'downs', -1); bump(second, 'ups', -1); }
+        if (!d.slink) {
+          var first = parseInt(d.source.slice(1), 10), second = parseInt(d.target.slice(1), 10);
+          if (d.peer) { bump(first, 'peers', -1); bump(second, 'peers', -1); } else { bump(first, 'downs', -1); bump(second, 'ups', -1); }
+        }
         if (detailNode && detailNode.removed && detailNode.removed()) { showDetail(null); }
         updateCount(); scheduleMini(); refreshLive();
       }
-      function linkLabel(edge) { return edge.source().data('label') + (edge.data('peer') ? ' ↔ ' : ' → ') + edge.target().data('label'); }
+      function linkLabel(edge) { return edge.source().data('label') + linkSep(edge) + edge.target().data('label'); }
       function deleteLink(edge) {
+        if (edge.data('slink')) { deleteShapeLink(edge); return; }
         var d = edge.data(), peer = !!d.peer, label = linkLabel(edge);
         if (!window.confirm('Delete the ' + (peer ? 'peer link ' : 'dependency ') + label + '?')) { return; }
         var restore = peer
@@ -2229,9 +2542,10 @@
       function closeLinkPop() { if (linkPop) { linkPop.remove(); linkPop = null; } }
       function openLinkPop(from, to, pt, startAsPeer) {
         closeLinkPop();
+        if (from.data('shape') || to.data('shape')) { openShapeLinkPop(from, to, pt); return; }
         var state = {up: from, down: to, peer: !!startAsPeer};
         var kindDep = el('button', {type: 'button', class: 'btn btn-sm', text: 'Dependency', title: 'The right device depends on the left one'});
-        var kindPeer = el('button', {type: 'button', class: 'btn btn-sm', text: 'Peer (equal)', title: 'Equal devices: neither depends on the other'});
+        var kindPeer = el('button', {type: 'button', class: 'btn btn-sm', text: 'Plain line', title: 'A line without a parent: equal devices, no arrow, no effect on outages'});
         var kindRow = el('div', {class: 'btn-group w-100 mb-2', role: 'group', 'aria-label': 'Kind of link'}, [kindDep, kindPeer]);
         var typeSel = el('select', {class: 'form-select form-select-sm'}, ['network', 'power', 'other'].map(function (t) { return el('option', {value: t, text: TYPE_LABEL[t]}); }));
         typeSel.value = lsGet('depLastType', 'network');
@@ -2319,7 +2633,7 @@
         }).catch(function (err) { toast('Could not add the device (' + err.message + ').'); });
       }
       function openAddPop() {
-        closeAddPop(); closeLinkPop();
+        closeAddPop(); closeLinkPop(); closeShapePop();
         var input = el('input', {type: 'search', class: 'form-control', placeholder: 'Device name, IP or site…', autocomplete: 'off', 'aria-label': 'Search devices'});
         var results = el('div', {class: 'dep-results'}, [el('div', {class: 'dep-empty', text: 'Type at least 2 letters.'})]);
         var timer = null, seq = 0;
@@ -2360,6 +2674,272 @@
         input.focus();
       }
 
+      // ---- shapes: a cloud, a device that is not monitored, a note - and the plain lines that join them to devices or to each other
+      function shapeUrl(pk) { return data.shape_api + pk + '/'; }
+      function shapeLinkFields(shapeNode, other) {
+        var f = {shape: shapeNode.data('sid')};
+        if (other.data('shape')) { f.other_shape = other.data('sid'); } else { f.device = other.data('devid'); }
+        return f;
+      }
+      function addShapeEdge(edge) {
+        cy.add({group: 'edges', data: edge});
+        data.edges.push({data: edge});
+        updateCount(); scheduleMini();
+        return edge;
+      }
+      function deleteShapeLink(edge) {
+        var d = edge.data(), label = linkLabel(edge);
+        var restore = Object.assign(shapeLinkFields(edge.source(), edge.target()), {medium: d.medium, label: d.label_text || ''});
+        apiSend('DELETE', data.shape_link_api + d.pk + '/').then(function () {
+          removeEdge(edge);
+          actionToast('Deleted the line ' + label + '.', 'Undo', function () {
+            apiSend('POST', data.shape_link_api, restore).then(function (res) { addShapeEdge(res.edge); })
+              .catch(function (err) { toast('Could not restore the line (' + err.message + ').'); });
+          });
+        }).catch(function (err) { toast('Could not delete the line (' + err.message + ').'); });
+      }
+      // a new line from the handle of a shape (or to a shape), or - with `existing` - the medium and the label of a line that is drawn already
+      function openShapeLinkPop(from, to, pt, existing) {
+        closeLinkPop(); closeShapePop();
+        var a, b;
+        if (existing) { a = existing.source(); b = existing.target(); } else if (from.data('shape')) { a = from; b = to; } else { a = to; b = from; }
+        var mediumSel = el('select', {class: 'form-select form-select-sm'}, MEDIA.map(function (m) { return el('option', {value: m, text: MEDIUM_LABEL[m]}); }));
+        mediumSel.value = existing ? existing.data('medium') : lsGet('depLastShapeMedium', 'unspecified');
+        var labelIn = el('input', {type: 'text', class: 'form-control form-control-sm', maxlength: '60', placeholder: 'for example 17 GHz (optional)'});
+        labelIn.value = existing ? (existing.data('label_text') || '') : '';
+        var errorBox = el('div', {class: 'alert alert-danger py-1 px-2 small mt-2 mb-0'}); errorBox.hidden = true;
+        var okBtn = el('button', {type: 'button', class: 'btn btn-sm btn-primary', text: existing ? 'Save' : 'Create'});
+        var cancelBtn = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Cancel'});
+        var pair = el('div', {class: 'dep-pair'}, [el('strong', {text: a.data('label'), title: a.data('label')}), el('i', {class: 'mdi dep-pair-arrow mdi-minus'}),
+                                                 el('strong', {text: b.data('label'), title: b.data('label')})]);
+        linkPop = el('div', {class: 'dep-float', id: 'dep-linkpop', role: 'dialog', 'aria-label': existing ? 'Change the line' : 'New line'}, [
+          floatHead('mdi-vector-line', existing ? 'Change the line' : 'New line', closeLinkPop), pair,
+          el('div', {class: 'text-muted small', text: 'A plain line that documents the map: no arrow and no effect on outages.'}),
+          el('label', {text: 'Medium'}), mediumSel, el('label', {text: 'Label'}), labelIn,
+          errorBox, el('div', {class: 'dep-float-actions'}, [cancelBtn, okBtn])]);
+        box.appendChild(linkPop);
+        placeFloat(linkPop, pt || {x: 20, y: 70});
+        cancelBtn.addEventListener('click', closeLinkPop);
+        function submit() {
+          if (!existing && linkBetween(a, b).length) { errorBox.textContent = 'These two are linked already.'; errorBox.hidden = false; return; }
+          okBtn.disabled = true; errorBox.hidden = true;
+          var fields = {medium: mediumSel.value, label: labelIn.value.trim()};
+          if (existing) {
+            apiSend('PATCH', data.shape_link_api + existing.data('pk') + '/', fields).then(function (res) {
+              existing.data({medium: res.edge.medium, elabel: res.edge.elabel, label_text: res.edge.label_text});
+              closeLinkPop(); showDetail(existing); scheduleMini();
+            }).catch(function (err) { okBtn.disabled = false; errorBox.textContent = err.message; errorBox.hidden = false; });
+            return;
+          }
+          apiSend('POST', data.shape_link_api, Object.assign(shapeLinkFields(a, b), fields)).then(function (res) {
+            lsSet('depLastShapeMedium', mediumSel.value);
+            closeLinkPop();
+            addShapeEdge(res.edge);
+            actionToast('Line drawn: ' + a.data('label') + ' — ' + b.data('label') + '.', 'Undo', function () {
+              apiSend('DELETE', data.shape_link_api + res.id + '/').then(function () {
+                var e = cy.getElementById('l' + res.id);
+                if (e.length) { removeEdge(e); }
+              }).catch(function (err) { toast('Could not undo (' + err.message + ').'); });
+            });
+          }).catch(function (err) { okBtn.disabled = false; errorBox.textContent = err.message; errorBox.hidden = false; });
+        }
+        okBtn.addEventListener('click', submit);
+        labelIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { submit(); } });
+        labelIn.focus();
+      }
+
+      function closeShapePop() { if (shapePop) { shapePop.remove(); shapePop = null; } }
+      // the dialog to add a shape or (with a node) to change one
+      function openShapePop(node) {
+        closeShapePop(); closeLinkPop(); closeAddPop();
+        var editing = !!node, d = editing ? node.data() : {};
+        var state = {kind: d.skind || lsGet('depLastShapeKind', 'device'), color: d.color || '', touched: editing};
+        if (!SHAPE_KIND_ICON[state.kind]) { state.kind = 'device'; }
+        var SHORT = {device: 'Device', note: 'Note', map: 'Map'};
+        var PLACEHOLDER = {device: 'Name\nIP address or details (optional)', note: 'for example: UPS 850 - 7x7.5 Ah batteries', map: 'Name on the cloud (empty: the name of the map)'};
+        var kindBtns = {};
+        var kindRow = el('div', {class: 'dep-kinds', role: 'group', 'aria-label': 'Kind of shape'}, SHAPE_OPT.kinds.map(function (k) {
+          var b = el('button', {type: 'button', class: 'dep-kind', title: SHAPE_KIND_HINT[k.value] || ''},
+                     [el('i', {class: 'mdi ' + SHAPE_KIND_ICON[k.value]}), el('span', {text: SHORT[k.value] || k.label})]);
+          b.addEventListener('click', function () {
+            state.kind = k.value;
+            if (!state.touched) { state.color = SHAPE_KIND_DEFAULT_COLOR[k.value] || 'yellow'; }
+            paint();
+          });
+          kindBtns[k.value] = b;
+          return b;
+        }));
+        var textIn = el('textarea', {class: 'form-control', rows: '3', maxlength: '500', 'aria-label': 'Text'});
+        textIn.value = d.text || '';
+        var swatchBtns = {};
+        var swatches = el('div', {class: 'dep-swatches', role: 'group', 'aria-label': 'Colour'}, SHAPE_OPT.colors.map(function (c) {
+          var b = el('button', {type: 'button', class: 'dep-swatch', title: c.label, 'aria-label': c.label});
+          b.addEventListener('click', function () { state.color = c.value; state.touched = true; paint(); });
+          swatchBtns[c.value] = b;
+          return b;
+        }));
+        var iconSel = el('select', {class: 'form-select form-select-sm'}, [el('option', {value: '', text: '(no icon)'})].concat(
+          SHAPE_OPT.icons.map(function (i) { return el('option', {value: i.value, text: i.label}); })));
+        iconSel.value = d.icon || '';
+        var iconBlock = [el('label', {text: 'Icon'}), iconSel];
+        var targetSel = el('select', {class: 'form-select form-select-sm', 'aria-label': 'The map it opens'}, [el('option', {value: '', text: '(choose a map)'})].concat(
+          (SHAPE_OPT.targets || []).map(function (g) {
+            return el('optgroup', {label: g.label}, g.items.filter(function (i) { return i.value !== data.scope; }).map(function (i) { return el('option', {value: i.value, text: i.label}); }));
+          }).filter(function (og) { return og.children.length; })));
+        targetSel.value = d.target || '';
+        var targetBlock = [el('label', {text: 'Opens the map'}), targetSel];
+        var colourBlock = [el('label', {text: 'Colour'}), swatches];
+        function targetName() { var o = targetSel.options[targetSel.selectedIndex]; return o && o.value ? o.text : ''; }
+        var hint = el('div', {class: 'text-muted small mt-1'});
+        var errorBox = el('div', {class: 'alert alert-danger py-1 px-2 small mt-2 mb-0'}); errorBox.hidden = true;
+        var okBtn = el('button', {type: 'button', class: 'btn btn-sm btn-primary', text: editing ? 'Save' : 'Add'});
+        var cancelBtn = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Cancel'});
+        function paint() {
+          if (!state.color) { state.color = SHAPE_KIND_DEFAULT_COLOR[state.kind] || 'yellow'; }
+          Object.keys(kindBtns).forEach(function (k) { kindBtns[k].classList.toggle('on', k === state.kind); });
+          Object.keys(swatchBtns).forEach(function (k) {
+            var cc = shapeColors(k), b = swatchBtns[k];
+            b.style.background = cc.fill; b.style.borderColor = cc.line; b.classList.toggle('on', k === state.color);
+          });
+          iconBlock.forEach(function (n) { n.hidden = state.kind !== 'device'; });
+          targetBlock.forEach(function (n) { n.hidden = state.kind !== 'map'; });
+          colourBlock.forEach(function (n) { n.hidden = state.kind === 'map'; });       // a map cloud is coloured by the state of its map
+          textIn.placeholder = state.kind === 'map' && targetName() ? 'Name on the cloud (empty: ' + targetName() + ')' : (PLACEHOLDER[state.kind] || '');
+          hint.textContent = SHAPE_KIND_HINT[state.kind] || '';
+        }
+        shapePop = el('div', {class: 'dep-float', id: 'dep-shapepop', role: 'dialog', 'aria-label': editing ? 'Change the shape' : 'Add a shape'}, [].concat(
+          [floatHead('mdi-shape-plus-outline', editing ? 'Change the shape' : 'Add a shape', closeShapePop), kindRow, hint],
+          targetBlock, [el('label', {text: 'Text'}), textIn], colourBlock,
+          iconBlock, [errorBox, el('div', {class: 'dep-float-actions'}, [cancelBtn, okBtn])]));
+        box.appendChild(shapePop);
+        var barBottom = editBar.hidden ? 10 : editBar.offsetTop + editBar.offsetHeight + 8;     // under the edit toolbar, not over it
+        shapePop.style.left = '10px'; shapePop.style.top = barBottom + 'px';
+        paint();
+        cancelBtn.addEventListener('click', closeShapePop);
+        targetSel.addEventListener('change', paint);
+        function submit() {
+          var text = textIn.value.replace(/\s+$/, '');
+          if (state.kind === 'map') {
+            if (!targetSel.value) { errorBox.textContent = 'Choose the map this shape opens.'; errorBox.hidden = false; targetSel.focus(); return; }
+          } else if (!text.trim()) { errorBox.textContent = 'Write something on the shape.'; errorBox.hidden = false; textIn.focus(); return; }
+          okBtn.disabled = true; errorBox.hidden = true;
+          var payload = {kind: state.kind, text: text, color: state.color, icon: state.kind === 'device' ? iconSel.value : '',
+                         target: state.kind === 'map' ? targetSel.value : ''};
+          if (editing) {
+            apiSend('PATCH', shapeUrl(d.sid), payload).then(function (res) {
+              closeShapePop();
+              node.data(prepareNode(res.node));
+              updateCount(); scheduleMini(); showDetail(node);
+            }).catch(function (err) { okBtn.disabled = false; errorBox.textContent = err.message; errorBox.hidden = false; });
+            return;
+          }
+          payload.scope = data.scope;
+          apiSend('POST', data.shape_api, payload).then(function (res) {
+            lsSet('depLastShapeKind', state.kind);
+            closeShapePop();
+            var ext = cy.extent(), rnd = function () { return (Math.random() - 0.5) * 60; };
+            var created = cy.add({group: 'nodes', data: prepareNode(res.node), position: {x: (ext.x1 + ext.x2) / 2 + rnd(), y: (ext.y1 + ext.y2) / 2 + rnd()}});
+            data.nodes.push({data: created.data()});
+            updateCount(); scheduleSave(); scheduleMini();
+            showDetail(created);
+            actionToast('Shape added. Drag it where you want it and link it to a device.', 'Undo', function () {
+              apiSend('DELETE', shapeUrl(res.id)).then(function () { cy.remove(created); showDetail(null); updateCount(); scheduleSave(); scheduleMini(); })
+                .catch(function (err) { toast('Could not undo (' + err.message + ').'); });
+            });
+          }).catch(function (err) { okBtn.disabled = false; errorBox.textContent = err.message; errorBox.hidden = false; });
+        }
+        okBtn.addEventListener('click', submit);
+        textIn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { submit(); } });
+        textIn.focus();
+      }
+      function deleteShape(node) {
+        var d = node.data(), pos = node.position();
+        // what the undo has to draw again: the shape and its lines (the other ends stay where they are)
+        var lines = node.connectedEdges('[?slink]').map(function (e) {
+          var other = e.source().id() === node.id() ? e.target() : e.source();
+          return {other: other, medium: e.data('medium'), label: e.data('label_text') || ''};
+        });
+        var snapshot = {kind: d.skind, text: d.text, color: d.color, icon: d.icon || '', target: d.target || '', scope: data.scope};
+        var name = d.label;
+        apiSend('DELETE', shapeUrl(d.sid)).then(function () {
+          cy.remove(node);
+          data.nodes = data.nodes.filter(function (n) { return n.data.id !== d.id; });
+          data.edges = data.edges.filter(function (e) { return e.data.source !== d.id && e.data.target !== d.id; });
+          showDetail(null); updateCount(); scheduleSave(); scheduleMini();
+          actionToast('Deleted the shape ' + name + '.', 'Undo', function () {
+            apiSend('POST', data.shape_api, snapshot).then(function (res) {
+              var back = cy.add({group: 'nodes', data: prepareNode(res.node), position: {x: pos.x, y: pos.y}});
+              data.nodes.push({data: back.data()});
+              return lines.reduce(function (chain, ln) {
+                if (ln.other.removed()) { return chain; }
+                return chain.then(function () {
+                  return apiSend('POST', data.shape_link_api, Object.assign(shapeLinkFields(back, ln.other), {medium: ln.medium, label: ln.label}))
+                    .then(function (r) { addShapeEdge(r.edge); });
+                });
+              }, Promise.resolve()).then(function () { updateCount(); scheduleSave(); scheduleMini(); showDetail(back); });
+            }).catch(function (err) { toast('Could not restore the shape (' + err.message + ').'); });
+          });
+        }).catch(function (err) { toast('Could not delete the shape (' + err.message + ').'); });
+      }
+      depEdit.editShape = function (node) { if (canSave) { openShapePop(node); } };
+      depEdit.shapeButtons = function (node) {
+        if (!depEdit.on) { return []; }
+        var out = [];
+        if (canSave) {
+          var edit = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary'}, [el('i', {class: 'mdi mdi-pencil'}), ' Edit']);
+          edit.addEventListener('click', function () { openShapePop(node); });
+          out.push(edit);
+        }
+        if (data.can_delete) {
+          var del = el('button', {type: 'button', class: 'btn btn-sm btn-outline-danger'}, [el('i', {class: 'mdi mdi-delete-outline'}), ' Delete']);
+          del.addEventListener('click', function () { deleteShape(node); });
+          out.push(del);
+        }
+        return out;
+      };
+
+      // ---- the open shape: colours, edit and delete in a bar above it
+      var shapeBar = el('div', {id: 'dep-shapebar', role: 'toolbar', 'aria-label': 'Shape'});
+      shapeBar.hidden = true;
+      box.appendChild(shapeBar);
+      var barSwatches = {};
+      SHAPE_OPT.colors.forEach(function (c) {
+        var b = el('button', {type: 'button', class: 'dep-swatch', title: c.label, 'aria-label': c.label});
+        b.addEventListener('click', function () {
+          var node = activeShape();
+          if (!node || node.data('color') === c.value) { return; }
+          var old = node.data('color');
+          node.data('color', c.value);                       // redraw at once, revert when the server refuses
+          apiSend('PATCH', shapeUrl(node.data('sid')), {color: c.value}).catch(function (err) { node.data('color', old); toast('Could not change the colour (' + err.message + ').'); });
+          depEdit.sync();
+        });
+        barSwatches[c.value] = b;
+        shapeBar.appendChild(b);
+      });
+      shapeBar.appendChild(el('span', {class: 'dep-sep'}));
+      var barEdit = el('button', {type: 'button', class: 'btn btn-sm btn-ghost-secondary', title: 'Edit the text, the kind, the icon', 'aria-label': 'Edit'}, [el('i', {class: 'mdi mdi-pencil'})]);
+      barEdit.addEventListener('click', function () { var n = activeShape(); if (n) { openShapePop(n); } });
+      var barDel = el('button', {type: 'button', class: 'btn btn-sm btn-ghost-danger', title: 'Delete the shape', 'aria-label': 'Delete'}, [el('i', {class: 'mdi mdi-delete-outline'})]);
+      barDel.addEventListener('click', function () { var n = activeShape(); if (n) { deleteShape(n); } });
+      shapeBar.appendChild(barEdit);
+      if (data.can_delete) { shapeBar.appendChild(barDel); }
+      function activeShape() {
+        return depEdit.on && canSave && detailNode && detailNode.isNode && detailNode.isNode() && detailNode.data('shape') && detailNode.data('skind') !== 'map' && !detailNode.removed() && !detailNode.hasClass('hidden') ? detailNode : null;
+      }
+      depEdit.sync = function () {
+        var n = activeShape();
+        if (!n) { shapeBar.hidden = true; return; }
+        var p = n.renderedPosition(), w = n.renderedWidth(), h = n.renderedHeight(), cur = n.data('color');
+        Object.keys(barSwatches).forEach(function (k) {
+          var cc = shapeColors(k), b = barSwatches[k];
+          b.style.background = cc.fill; b.style.borderColor = cc.line; b.classList.toggle('on', k === cur);
+        });
+        shapeBar.hidden = false;
+        var top = p.y - h / 2 - shapeBar.offsetHeight - 8;
+        if (top < 4) { top = p.y + h / 2 + 14; }                  // no room above: below the shape
+        var left = Math.max(4, Math.min(p.x - w / 2, cy.width() - shapeBar.offsetWidth - 4));
+        shapeBar.style.left = left + 'px'; shapeBar.style.top = top + 'px';
+      };
       // ---- the mode itself
       function setEditing(on) {
         depEdit.on = on;
@@ -2369,17 +2949,21 @@
         editToggle.classList.toggle('active', on);
         box.classList.toggle('editing', on);
         document.getElementById('dep-edit-help').classList.toggle('active', !helpText.hidden);
-        if (!on) { hideHandle(); closeLinkPop(); closeAddPop(); if (dragging) { endDrag(null, true); } }
+        if (!on) { hideHandle(); closeLinkPop(); closeAddPop(); closeShapePop(); if (dragging) { endDrag(null, true); } }
         if (detailNode) { showDetail(detailNode); }
+        depEdit.sync();
+        paintSelBar();
       }
       editToggle.addEventListener('click', function () { setEditing(!depEdit.on); });
       document.getElementById('dep-edit-done').addEventListener('click', function () { setEditing(false); });
       document.getElementById('dep-add-device').addEventListener('click', openAddPop);
+      var addShapeBtn = document.getElementById('dep-add-shape');
+      if (addShapeBtn) { addShapeBtn.addEventListener('click', function () { openShapePop(null); }); }
       var helpText = document.getElementById('dep-edit-helptext');
       document.getElementById('dep-edit-help').addEventListener('click', function () { helpText.hidden = !helpText.hidden; this.classList.toggle('active', !helpText.hidden); });
       document.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape') { return; }
-        if (dragging) { endDrag(null, true); } else if (linkPop || addPop) { closeLinkPop(); closeAddPop(); }
+        if (dragging) { endDrag(null, true); } else if (linkPop || addPop || shapePop) { closeLinkPop(); closeAddPop(); closeShapePop(); }
         if ((ev.key === 'Delete') && depEdit.on) { return; }
       });
       document.addEventListener('keydown', function (ev) {
@@ -2421,21 +3005,77 @@
         }).catch(function (err) { toast('Could not delete the link (' + err.message + ').'); });
       }
       depEdit.edgeButtons = function (edge) {
+        if (edge.data('slink')) {
+          if (!depEdit.on) { return []; }
+          var sb = [];
+          if (canSave) {
+            var change = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary'}, [el('i', {class: 'mdi mdi-pencil'}), ' Edit']);
+            change.addEventListener('click', function () {
+              var bb = edge.renderedBoundingBox({includeLabels: false, includeOverlays: false});
+              openShapeLinkPop(null, null, {x: (bb.x1 + bb.x2) / 2, y: (bb.y1 + bb.y2) / 2}, edge);
+            });
+            sb.push(change);
+          }
+          if (data.can_delete) {
+            var rm = el('button', {type: 'button', class: 'btn btn-sm btn-outline-danger'}, [el('i', {class: 'mdi mdi-link-variant-off'}), ' Delete line']);
+            rm.addEventListener('click', function () { deleteShapeLink(edge); });
+            sb.push(rm);
+          }
+          return sb;
+        }
         if (!depEdit.on || !data.can_delete || edge.data('merged')) { return []; }
         var b = el('button', {type: 'button', class: 'btn btn-sm btn-outline-danger'}, [el('i', {class: 'mdi mdi-link-variant-off'}), ' Delete link']);
         b.addEventListener('click', function () { deleteLink(edge); });
         return [b];
       };
+      // the selection bar's Remove: shapes, and devices that have no links; one confirmation covers all of them
+      // in a custom map every device is a member and can be taken off it (its links stay); elsewhere only a device added to the topology and without links
+      var fromCustomMap = !!data.custom_map && !!data.can_change_map;
+      function hasLinks(d) { return (d.ups || 0) + (d.downs || 0) + (d.peers || 0) > 0; }
+      function removableDevice(d) { return !d.cloud && !d.shape && (fromCustomMap || (d.topo && !hasLinks(d))); }
+      depEdit.bulkRemovable = function (nodes) {
+        var items = [], skipped = 0;
+        nodes.forEach(function (n) {
+          var d = n.data();
+          if (d.shape || removableDevice(d)) { items.push(n); }
+          else { skipped++; }
+        });
+        return {items: items, skipped: skipped};
+      };
+      depEdit.bulkRemove = function (items) {
+        var done = 0, failed = 0, linkedGone = false;
+        return items.reduce(function (chain, n) {
+          return chain.then(function () {
+            var d = n.data();
+            if (!d.shape && hasLinks(d)) { linkedGone = true; }
+            var url = d.shape ? shapeUrl(d.sid) : data.topology_url + d.devid + '/?scope=' + encodeURIComponent(data.scope);
+            return apiSend('DELETE', url).then(function () {
+              if (d.shape) {
+                data.nodes = data.nodes.filter(function (x) { return x.data.id !== d.id; });
+                data.edges = data.edges.filter(function (x) { return x.data.source !== d.id && x.data.target !== d.id; });
+              }
+              cy.remove(n);
+              done++;
+            }).catch(function () { failed++; });
+          });
+        }, Promise.resolve()).then(function () {
+          if (linkedGone && done) { window.location.reload(); return; }       // the links of a removed device now lead to a cloud: draw the map again
+          showDetail(null); updateCount(); scheduleSave(); scheduleMini(); paintSelBar();
+          if (done) { floatToast({text: 'Removed ' + done + (done === 1 ? ' item' : ' items') + ' from the map.', icon: 'mdi-delete-outline'}); }
+          if (failed) { toast('Could not remove ' + failed + (failed === 1 ? ' item.' : ' items.')); }
+        });
+      };
       depEdit.nodeButtons = function (node) {
-        if (!depEdit.on || !data.can_delete || !node.data('topo')) { return []; }
-        var linked = (node.data('ups') || 0) + (node.data('downs') || 0) + (node.data('peers') || 0) > 0;
-        var b = el('button', {type: 'button', class: 'btn btn-sm btn-outline-danger', disabled: linked ? 'disabled' : null,
-                               title: linked ? 'Delete its links first' : 'Take the device off the map again'},
+        if (!depEdit.on || !data.can_delete || (!fromCustomMap && !node.data('topo'))) { return []; }
+        var linked = hasLinks(node.data()), blocked = linked && !fromCustomMap;
+        var b = el('button', {type: 'button', class: 'btn btn-sm btn-outline-danger', disabled: blocked ? 'disabled' : null,
+                               title: blocked ? 'Delete its links first' : fromCustomMap ? 'Take the device off this custom map (its links stay)' : 'Take the device off the map again'},
                    [el('i', {class: 'mdi mdi-close'}), ' Remove from map']);
-        if (!linked) {
+        if (!blocked) {
           b.removeAttribute('disabled');
           b.addEventListener('click', function () {
             apiSend('DELETE', data.topology_url + node.data('devid') + '/?scope=' + encodeURIComponent(data.scope)).then(function () {
+              if (linked) { window.location.reload(); return; }                // its links now lead to a cloud: draw the map again
               cy.remove(node); showDetail(null); updateCount(); scheduleSave();
             }).catch(function (err) { toast('Could not remove the device (' + err.message + ').'); });
           });

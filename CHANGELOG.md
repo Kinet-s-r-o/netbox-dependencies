@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.2.0 — 2026-12-09
+- **Shapes on the graph.** In edit mode *Add shape* draws things that are not monitored devices: a **device** (not monitored: a grey card with a
+  dashed outline, an optional icon - a cloud is one of them, for a network or a place - name and details) and a **note** (free text on a coloured
+  label). Eight colours with their own look in the light and in the dark theme. Click a shape to read it; in edit mode a bar above it changes the
+  colour, *Edit* and *Delete* (both with *Undo*). Shapes can be linked by a plain
+  line - medium and an optional label such as *17 GHz* - to devices or to each other (drag from the dot, as for dependencies; the dialog offers
+  *Plain line* instead of a dependency). Shapes have no status, are not counted as devices and have no effect on outages or on the highlight of
+  dependents. They belong only to the map they were drawn on (site, region, *All* or a custom map) and are not drawn on the branch of one device.
+  The legend lists them, the search finds their text and the PNG export includes them.
+- **Map clouds.** The shape kind *Map* draws a cloud that opens another map (a custom map, a location, a region or *All*): a click on it
+  (outside the edit mode) opens that map, the cloud shows how many devices are on it and turns red when something there is down - it follows
+  the live status like the clouds of the other locations. Text is optional (the name of the map is the default). A custom map can combine such
+  clouds with its devices, notes and plain lines. Migration `0018_shape_target`; the API takes `kind: "map"` with `target` (`all`, `site:<id>`,
+  `region:<id>`, `map:<id>`).
+- **A new, empty custom map can be edited.** The *Edit* button did nothing on a map without devices or shapes, so the first device could not be added; the empty map now opens with a hint and the edit mode works.
+- **Editing a map.** In the edit mode a click on a cloud of another location selects it (it used to leave the page): its popup has *Open*, and
+  the cloud can be dragged. In a custom map *Remove from map* works for every device, also one that has links (only the membership goes, the
+  links stay and now lead to a cloud); elsewhere it is still only for devices added to the topology that have no links.
+- **Select several items.** *Select* above the graph turns a drag on empty space into a selection rectangle (Ctrl+click adds one); the items move
+  together and, in the edit mode, a bar removes them from the map after a confirmation (shapes and devices without links). *Snap* puts dropped items on a grid.
+- Migrations `0016_map_shapes` (models `MapShape`, `ShapeLink`) and `0017_shape_size_no_cloud` (the short-lived *cloud* kind becomes a device with the cloud icon). REST API: `shapes/`, `shapes/<id>/`, `shape-links/`, `shape-links/<id>/`; creating,
+  changing and deleting need the add / change / delete permission on dependencies, like drawing a link. The layout of a map keeps the position of
+  its shapes (node keys `s<id>`).
+
 ## 2.1.0 — 2026-11-19
 - Graph on a **touch screen**: a long-press on a device or a link opens the same menu as the right click (highlight dependents; medium,
   reverse direction). In edit mode a tap on a device shows its handle and links can be drawn with a finger (pointer events).

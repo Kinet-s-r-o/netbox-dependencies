@@ -7,7 +7,10 @@ from django.urls import reverse
 
 from netbox.models import NetBoxModel
 
-from .choices import DependencyTypeChoices, DestinationKindChoices, MediumChoices, SourceChoices, StateChoices
+from .choices import (
+    DependencyTypeChoices, DestinationKindChoices, MediumChoices, ShapeColorChoices, ShapeKindChoices, SourceChoices,
+    StateChoices,
+)
 from .graph import would_create_cycle
 
 
@@ -446,3 +449,74 @@ class PeerLink(NetBoxModel):
     def save(self, *args, **kwargs):
         self._normalize()
         super().save(*args, **kwargs)
+
+
+class MapShape(models.Model):
+    """Something drawn on one map that is not a NetBox device: a device that exists but is not monitored (or is not in
+    NetBox; give it the cloud icon for a network we do not manage, "optika ZTE"), a note, or a link to another map (`target`, drawn as a cloud
+    that shows the state of that map and opens it). It has no status of its own and no effect on the outage analysis - it only documents the map.
+    `scope` is the map it belongs to ('all', 'site:<id>', 'region:<id>', 'map:<id>'); its position is kept in NodePosition under the
+    node key 's<id>', like the position of a device. Deliberately a plain model (drawn from the graph, not edited in lists)."""
+
+    scope = models.CharField(max_length=40, db_index=True)
+    kind = models.CharField(max_length=10, choices=ShapeKindChoices, default=ShapeKindChoices.NOTE)
+    text = models.CharField(max_length=500, help_text='What is written on the shape. A device: its name on the first line, details below.')
+    color = models.CharField(max_length=10, choices=ShapeColorChoices, default=ShapeColorChoices.YELLOW)
+    icon = models.CharField(max_length=30, blank=True, help_text='Device shapes only: the icon (a key of the device icon set).')
+    target = models.CharField(max_length=40, blank=True, help_text="Map shapes only: the map it opens ('all', 'site:<id>', 'region:<id>', 'map:<id>').")
+    created_by = models.ForeignKey(to='users.User', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('scope', 'id')
+        verbose_name = 'map shape'
+        verbose_name_plural = 'map shapes'
+
+    def __str__(self):
+        return f'{self.get_kind_display()}: {self.text.splitlines()[0] if self.text else ""}'
+
+    @property
+    def node_key(self):
+        return f's{self.pk}'
+
+
+@receiver(post_delete, sender=MapShape)
+def _delete_shape_position(sender, instance, **kwargs):
+    NodePosition.objects.filter(node=f's{instance.pk}').delete()
+
+
+class ShapeLink(models.Model):
+    """A plain line between a shape and a device or between two shapes. No arrow, no meaning for the outage analysis."""
+
+    shape = models.ForeignKey(to=MapShape, on_delete=models.CASCADE, related_name='links')
+    device = models.ForeignKey(to='dcim.Device', on_delete=models.CASCADE, null=True, blank=True, related_name='shape_links')
+    other_shape = models.ForeignKey(to=MapShape, on_delete=models.CASCADE, null=True, blank=True, related_name='+')
+    medium = models.CharField(max_length=20, choices=MediumChoices, default=MediumChoices.UNSPECIFIED)
+    label = models.CharField(max_length=60, blank=True, help_text='Written on the line, for example a frequency or a VLAN.')
+
+    class Meta:
+        ordering = ('id',)
+        verbose_name = 'shape link'
+        verbose_name_plural = 'shape links'
+        constraints = (
+            models.CheckConstraint(
+                condition=(Q(device__isnull=False, other_shape__isnull=True) | Q(device__isnull=True, other_shape__isnull=False)),
+                name='%(app_label)s_%(class)s_one_other_end'),
+            models.CheckConstraint(
+                condition=~Q(shape=F('other_shape')), name='%(app_label)s_%(class)s_no_self_link'),
+            models.UniqueConstraint(fields=('shape', 'device'), name='%(app_label)s_%(class)s_unique_device'),
+            models.UniqueConstraint(fields=('shape', 'other_shape'), name='%(app_label)s_%(class)s_unique_shape'),
+        )
+
+    def __str__(self):
+        return f'{self.shape} - {self.device or self.other_shape}'
+
+    def clean(self):
+        super().clean()
+        if (self.device_id is None) == (self.other_shape_id is None):
+            raise ValidationError('A link joins a shape to exactly one device or one other shape.')
+        if self.other_shape_id is not None:
+            if self.other_shape_id == self.shape_id:
+                raise ValidationError('A shape cannot be linked to itself.')
+            if ShapeLink.objects.filter(shape_id=self.other_shape_id, other_shape_id=self.shape_id).exclude(pk=self.pk).exists():
+                raise ValidationError('These shapes are linked already.')
