@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **Copy a map into a custom map.** The *Copy* button above the map of a location, a region or a custom map makes a new custom map from it:
+  the devices on it (the clouds of other locations are drawn by the custom map itself), their layout as it is drawn now and the shapes with their
+  lines. The original is not changed; the copy has a fixed list of devices. Opens the new map afterwards. With a custom map it duplicates the map.
+  `POST /api/plugins/dependencies/map-copy/`. Not offered for *All*, a branch or the clouds. Deleting a custom map now also deletes the shapes
+  drawn on it (they stayed in the database before).
 - **IP on the cards.** The *IP* button above the graph shows the primary IP address under the name of every device instead of its type
   (devices without an IP keep the type). The choice is remembered in the browser.
 - **Own name of a device on custom maps.** In the edit mode of a custom map the device popup has *Rename*: a small dialog shows the NetBox name

@@ -380,6 +380,7 @@
             {% if not graph.overview %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-select-toggle" title="Select several items: drag a rectangle round them (Ctrl+click adds one), then move them together or align them"><i class="mdi mdi-select-drag"></i> Select</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-ip-toggle" title="Show the IP address of the devices under their names"><i class="mdi mdi-ip-network-outline"></i> IP</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-snap-toggle" title="Snap devices to a grid when you drop them"><i class="mdi mdi-grid"></i> Snap</button>{% endif %}
+            {% if graph.copy_scope %}<button type="button" class="btn btn-sm btn-outline-secondary" id="dep-copy-btn" data-bs-toggle="modal" data-bs-target="#dep-copy-modal" title="Make a custom map from this map: its devices, layout and shapes, to change as you like"><i class="mdi mdi-content-copy"></i> Copy</button>{% endif %}
             {% if graph.can_edit and not graph.overview %}<button type="button" class="btn btn-sm btn-outline-primary" id="dep-edit-toggle" title="Add devices to the map and draw dependencies by dragging"><i class="mdi mdi-pencil-outline"></i> Edit</button>{% endif %}
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-fit">Fit</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-png" title="Download the whole map as a PNG image"><i class="mdi mdi-image-outline"></i> PNG</button>
@@ -479,6 +480,30 @@
 
   <div id="dep-ctx" class="dropdown-menu" role="menu"></div>
 
+  {% if graph.copy_scope %}
+  <div class="modal modal-blur fade" id="dep-copy-modal" tabindex="-1" aria-labelledby="dep-copy-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="dep-copy-title">Copy to a custom map</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small mb-2">A new custom map with the devices of this map, their layout and the shapes with their lines. You can change it as you like;
+            the original is not touched. The list of devices is fixed: devices that come to the original later are not added.</p>
+          <label class="form-label" for="dep-copy-name">Name of the new map</label>
+          <input type="text" class="form-control" id="dep-copy-name" maxlength="100" autocomplete="off">
+          <div class="alert alert-danger py-1 px-2 small mt-2 mb-0" id="dep-copy-error" hidden></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="dep-copy-go"><i class="mdi mdi-content-copy"></i> Create the map</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   <div class="modal modal-blur fade" id="dep-legend-modal" tabindex="-1" aria-labelledby="dep-legend-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
@@ -518,7 +543,7 @@
             <li>Click a device: info popup next to it (description, status, IP, …). Right-click a device (long-press on a touch screen): <em>Highlight dependents</em> (everything below it; Esc or a click on empty space clears it).</li>
             <li>Double-click a device to open it. Drag devices to arrange; the layout of this map is saved automatically.</li>
             <li>Click a link for its details; right-click it (long-press on a touch screen) to set its medium (Ethernet, optical, radio, VPN, LTE / 5G, satellite) or to <strong>reverse its direction</strong> (upstream and downstream swap places; the same dependency).</li>
-            <li><strong>Select</strong> (above the graph): drag a rectangle round several items, or Ctrl+click them; they move together, and in the edit mode they can be removed from the map (after a confirmation). <strong>IP</strong> shows the IP address of the devices under their names. <strong>Snap</strong> puts dropped devices on a grid. Esc leaves the selection.</li>
+            <li><strong>Select</strong> (above the graph): drag a rectangle round several items, or Ctrl+click them; they move together, and in the edit mode they can be removed from the map (after a confirmation). <strong>Copy</strong> makes a new custom map from this map (its devices, layout and shapes). <strong>IP</strong> shows the IP address of the devices under their names. <strong>Snap</strong> puts dropped devices on a grid. Esc leaves the selection.</li>
             <li>Search: Enter zooms to the matches, Esc clears. Filters hide devices and links by status, role, type and medium.</li>
           </ul>
         </div>
@@ -1995,6 +2020,33 @@
     if (selectBtn) { selectBtn.addEventListener('click', function () { setSelectMode(!selectMode); }); }
     function paintSnap() { if (snapBtn) { snapBtn.classList.toggle('active', snapOn); snapBtn.setAttribute('aria-pressed', snapOn ? 'true' : 'false'); } }
     paintSnap();
+    // ---- copying this map (a location, a region or a custom map) into a new custom map
+    var copyModal = document.getElementById('dep-copy-modal');
+    if (copyModal && data.copy_scope) {
+      var copyName = document.getElementById('dep-copy-name'), copyError = document.getElementById('dep-copy-error'), copyGo = document.getElementById('dep-copy-go');
+      copyModal.addEventListener('show.bs.modal', function () {
+        copyName.value = ((data.title || 'Map') + ' (copy)').slice(0, 100); copyError.hidden = true; copyGo.disabled = false;
+      });
+      copyModal.addEventListener('shown.bs.modal', function () { copyName.focus(); copyName.select(); });
+      var copySubmit = function () {
+        copyGo.disabled = true; copyError.hidden = true;
+        fetch(data.copy_url, {
+          method: 'POST', credentials: 'same-origin',
+          headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'Accept': 'application/json'},
+          body: JSON.stringify({scope: data.copy_scope, name: copyName.value})
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (body) {
+            if (!r.ok) {
+              var m = body && (body.name || body.scope || body.detail);
+              throw new Error(m ? [].concat(m).join(' ') : 'HTTP ' + r.status);
+            }
+            window.location.href = body.url;
+          });
+        }).catch(function (err) { copyGo.disabled = false; copyError.textContent = err.message; copyError.hidden = false; });
+      };
+      copyGo.addEventListener('click', copySubmit);
+      copyName.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); copySubmit(); } });
+    }
     var ipBtn = document.getElementById('dep-ip-toggle');
     function paintIp() { if (ipBtn) { ipBtn.classList.toggle('active', showIp); ipBtn.setAttribute('aria-pressed', showIp ? 'true' : 'false'); } }
     paintIp();

@@ -49,6 +49,9 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
 - **Selecting several items:** *Select* (above the graph) turns the drag on empty space into a selection rectangle (Ctrl+click adds one item);
   the selected items move together and, in the edit mode, a bar offers to remove them from the map after a confirmation (shapes and
   devices without links). *Snap* puts dropped devices and shapes on a grid. Esc leaves the selection.
+- **Copy a map into a custom map:** the *Copy* button above the map of a location, a region or a custom map makes a new custom map from it - its
+  devices, the layout as drawn now and the shapes with their lines - to change as you like (the original is not touched, devices that come to
+  it later are not added). With a custom map it duplicates the map.
 - **IP on the cards:** the *IP* button above the graph shows the primary IP address of a device under its name instead of its type (a device
   without an IP keeps its type); the choice is remembered in the browser.
 - **Own name of a device on custom maps:** in the edit mode of a custom map *Rename* gives a device a name that all custom maps show on its
@@ -375,6 +378,7 @@ The command `manage.py dependencies_test_notifications [--destination NAME]` sen
 | `/api/plugins/dependencies/peers/` | CRUD for peer links |
 | `/api/plugins/dependencies/topology/`, `.../topology/search/`, `.../topology/<device id>/` | add / search / remove devices of the topology (used by the graph's edit mode) |
 | `/api/plugins/dependencies/shapes/`, `.../shapes/<id>/`, `.../shape-links/`, `.../shape-links/<id>/` | shapes drawn on a map and the lines between them (used by the graph's edit mode; permissions follow the dependency permissions) |
+| `/api/plugins/dependencies/map-copy/` | POST `{"scope": "site:<id>" \| "region:<id>" \| "map:<id>", "name": "..."}`: a new custom map from a map (devices, layout, shapes; needs the add permission on custom maps) |
 | `/api/plugins/dependencies/device-labels/` | POST `{"device": <id>, "name": "..."}`: the name of a device on the custom maps (empty: the NetBox name again; needs the add permission) |
 | `/api/plugins/dependencies/maps/` | CRUD for custom maps |
 | `/api/plugins/dependencies/overview/?region=<id>` | the clouds of the graph (regions / sites) with their state and merged links |

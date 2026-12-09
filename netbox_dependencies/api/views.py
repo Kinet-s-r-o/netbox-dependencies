@@ -17,7 +17,7 @@ from ..filtersets import CustomMapFilterSet, DependencyFilterSet, PeerLinkFilter
 from ..impact import get_impact
 from ..geomap import build_map
 from ..overview import build_overview
-from ..graph_data import device_in_scope, graph_url, shape_edge, shape_node, single_node
+from ..graph_data import copy_to_custom_map, device_in_scope, graph_url, shape_edge, shape_node, single_node
 from ..models import CustomMap, Dependency, DeviceLabel, DeviceStatus, MapShape, PeerLink, PollerHeartbeat, ShapeLink, TopologyDevice
 from ..status import (
     analyze_outages,
@@ -207,6 +207,22 @@ class DeviceLabelAPIView(APIView):
             DeviceLabel.objects.filter(device=device).delete()
             name = ''
         return Response({'device': device.pk, 'name': name, 'label': name or device.name or f'#{device.pk}', 'devname': device.name or f'#{device.pk}'})
+
+
+class MapCopyAPIView(APIView):
+    """POST /api/plugins/dependencies/map-copy/  {"scope": "site:3", "name": "Banska Bystrica - plan"}
+
+    Makes a new custom map from a map (a location, a region or a custom map): its devices, their layout and the shapes with their lines.
+    Returns {id, name, url, devices, shapes, lines}. Needs the add permission on custom maps."""
+
+    queryset = CustomMap.objects.none()
+
+    def post(self, request):
+        body = request.data if isinstance(request.data, dict) else {}
+        try:
+            return Response(copy_to_custom_map(str(body.get('scope') or ''), str(body.get('name') or ''), request.user), status=201)
+        except ValueError as exc:
+            return Response({'name' if 'name' in str(exc) else 'scope': [str(exc)]}, status=400)
 
 
 class ShapesAPIView(APIView):

@@ -9,6 +9,7 @@ Devices outside the map that are linked to it are shown as "clouds" (one per loc
 """
 from collections import Counter, defaultdict
 
+from django.db import transaction
 from django.db.models import Q
 from django.urls import reverse
 
@@ -257,6 +258,59 @@ def single_node(device, custom=False):
     peers = Counter({pk: PeerLink.objects.filter(Q(device_a_id=pk) | Q(device_b_id=pk)).count()})
     return node_data(device, ups, downs, states, rows, suppressed_info(), topology, peer_count=peers,
                      names=custom_names() if custom else None)
+
+
+def copy_to_custom_map(scope, name, user=None):
+    """A new custom map made from a map: the devices on it (without the clouds of other locations, which a custom map draws by itself),
+    their layout as it is drawn now and the shapes with their lines. `scope` is 'site:<id>', 'region:<id>' or 'map:<id>' (a custom map is
+    duplicated). The copy is a fixed list of devices: devices that come to the original later do not appear in it. Raises ValueError with
+    a message for the user."""
+    kind, _, raw = (scope or '').partition(':')
+    params = {'site': 'site_id', 'region': 'region_id', 'map': 'map_id'}
+    if kind not in params or not raw.isdigit():
+        raise ValueError('This map cannot be copied.')
+    pk = int(raw)
+    exists = {'site': Site, 'region': Region, 'map': CustomMap}[kind].objects.filter(pk=pk).exists()
+    if not exists:
+        raise ValueError('The map does not exist any more.')
+    name = ' '.join((name or '').split())
+    if not name or len(name) > 100:
+        raise ValueError('The name must have 1 to 100 characters.')
+    if CustomMap.objects.filter(name=name).exists():
+        raise ValueError('A custom map with this name exists already.')
+
+    graph = build_graph(**{params[kind]: pk})
+    member_ids = [n['data']['devid'] for n in graph['nodes']
+                  if n['data'].get('devid') and not n['data'].get('shape') and not n['data'].get('cloud')]
+    with transaction.atomic():
+        new = CustomMap.objects.create(name=name, owner=user if user and user.is_authenticated else None)
+        new.devices.set(member_ids)
+        new_scope, members = f'map:{new.pk}', set(member_ids)
+        shape_ids = {}
+        for shape in MapShape.objects.filter(scope=scope).order_by('pk'):
+            shape_ids[shape.pk] = MapShape.objects.create(
+                scope=new_scope, kind=shape.kind, text=shape.text, color=shape.color, icon=shape.icon, target=shape.target,
+                created_by=user if user and user.is_authenticated else None).pk
+        links = 0
+        for link in ShapeLink.objects.filter(shape_id__in=shape_ids).order_by('pk'):
+            if link.other_shape_id:
+                if link.other_shape_id not in shape_ids:
+                    continue
+                ShapeLink.objects.create(shape_id=shape_ids[link.shape_id], other_shape_id=shape_ids[link.other_shape_id],
+                                         medium=link.medium, label=link.label)
+            elif link.device_id in members:
+                ShapeLink.objects.create(shape_id=shape_ids[link.shape_id], device_id=link.device_id, medium=link.medium, label=link.label)
+            else:
+                continue
+            links += 1
+        rows = []
+        for node, (x, y) in graph['positions'].items():
+            if node.startswith('d') and node[1:].isdigit() and int(node[1:]) in members or node.startswith('x'):
+                rows.append(NodePosition(node=node, scope=new_scope, x=x, y=y))
+            elif node.startswith('s') and node[1:].isdigit() and int(node[1:]) in shape_ids:
+                rows.append(NodePosition(node=f's{shape_ids[int(node[1:])]}', scope=new_scope, x=x, y=y))
+        NodePosition.objects.bulk_create(rows)
+    return {'id': new.pk, 'name': new.name, 'url': graph_url(map=new.pk), 'devices': len(members), 'shapes': len(shape_ids), 'lines': links}
 
 
 def device_in_scope(device, scope):

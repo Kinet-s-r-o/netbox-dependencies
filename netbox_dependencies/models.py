@@ -193,6 +193,7 @@ class CustomMap(NetBoxModel):
 @receiver(post_delete, sender=CustomMap)
 def _delete_custom_map_layout(sender, instance, **kwargs):
     NodePosition.objects.filter(scope=f'map:{instance.pk}').delete()
+    MapShape.objects.filter(scope=f'map:{instance.pk}').delete()           # the shapes drawn on the map (their lines go with them)
 
 
 class OutageNotification(models.Model):

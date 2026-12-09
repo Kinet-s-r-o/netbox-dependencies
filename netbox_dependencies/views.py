@@ -562,6 +562,10 @@ class DependencyGraphView(PermissionRequiredMixin, View):
         graph['can_edit'] = request.user.has_perm('netbox_dependencies.add_dependency')
         graph['can_delete'] = request.user.has_perm('netbox_dependencies.delete_dependency')
         graph['can_change_map'] = request.user.has_perm('netbox_dependencies.change_custommap')
+        # a location, a region or a custom map (not a branch, the clouds or the whole graph) can be copied into a new custom map
+        graph['copy_scope'] = graph['scope'] if (not overview and not branch_id and graph['scope'] != 'all'
+                                                 and request.user.has_perm('netbox_dependencies.add_custommap')) else ''
+        graph['copy_url'] = reverse('plugins-api:netbox_dependencies-api:map_copy') if graph['copy_scope'] else ''
         graph['geomap_url'] = reverse('plugins:netbox_dependencies:geomap')
         graph['suppress_url'] = reverse('plugins:netbox_dependencies:suppression_add') if request.user.has_perm(
             'netbox_dependencies.add_devicesuppression') else ''
