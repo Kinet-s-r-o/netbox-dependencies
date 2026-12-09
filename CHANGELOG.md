@@ -1,6 +1,13 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **Outages at the top of the left panel.** Locations and custom maps with devices down are listed first (worst first, with the path to the location),
+  so the red numbers no longer hide in the collapsed tree; the six worst are shown, the rest behind *n more*.
+- **Better search in the left panel.** It finds locations, regions and custom maps (ignoring diacritics, with the matched text highlighted and the path
+  to the location shown) together with the devices found by name or IP. Up / Down move along the results, Enter opens the selected one, Esc or the cross
+  clears the field and `f` jumps to it. While typing, the results replace the tree.
+- **The filter of the left panel stays in view.** The search field is no longer part of the scrolling list, and on wide screens the whole panel stays
+  under the header of NetBox while the page scrolls.
 - **Navigation between the graph and NetBox.** *Edit* of a link (also in the list of a merged line) and *Edit devices / name* of a custom map send
   *Cancel* and *Save* back to the map you came from (they used to end on the detail page of the link or the map). The menu link *Dependency graph*
   continues on the map you were on last (a location, a region, a custom map, all devices; kept in a cookie for 30 days; not a branch or a link from a

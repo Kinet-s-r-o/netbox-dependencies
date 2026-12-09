@@ -229,6 +229,24 @@ class ScopedGraphTests(Base):
         self.assertEqual((okres['name'], okres['count']), ('Okres', 4))
         self.assertEqual({c['name'] for c in okres['children']}, {'Obec', 'B'})
 
+    def test_sidebar_outages_list_the_places_with_devices_down(self):
+        from django.utils import timezone
+        from netbox_dependencies.graph_data import build_sidebar
+        from netbox_dependencies.models import CustomMap, DeviceStatus
+        self.assertEqual(build_sidebar()['outages'], [])
+        now = timezone.now()
+        DeviceStatus.objects.create(device=self.devs['core'], state='down', source='icmp', last_checked=now, last_changed=now)
+        m = CustomMap.objects.create(name='Core map')
+        m.devices.set([self.devs['core'], self.devs['sw1']])
+        sb = build_sidebar(site_id=self.site_a.pk)
+        by_kind = {o['kind']: o for o in sb['outages']}
+        self.assertEqual(by_kind['site']['name'], self.site_a.name)
+        self.assertEqual(by_kind['site']['path'], 'Okres › Obec')
+        self.assertEqual(by_kind['site']['down'], 1)
+        self.assertTrue(by_kind['site']['active'])
+        self.assertEqual((by_kind['map']['name'], by_kind['map']['down']), ('Core map', 1))
+        self.assertNotIn(self.site_b.name, [o['name'] for o in sb['outages']])
+
     def test_save_load_and_delete_layout(self):
         import json
         from django.contrib.auth import get_user_model

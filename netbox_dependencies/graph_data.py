@@ -630,6 +630,13 @@ def build_graph(site_id=None, region_id=None, device_id=None, focus_id=None, map
     }
 
 
+def _walk_sites(nodes):
+    for node in nodes:
+        if node['kind'] == 'site':
+            yield node
+        yield from _walk_sites(node['children'])
+
+
 def build_sidebar(site_id=None, region_id=None, map_id=None):
     """Tree Region -> Region -> Location with the number of devices in the graph and the number of outages.
     Empty branches are omitted."""
@@ -654,7 +661,7 @@ def build_sidebar(site_id=None, region_id=None, map_id=None):
             'kind': 'site', 'id': s['id'], 'name': s['name'],
             'count': per_site[s['id']], 'down': per_site_down[s['id']],
             'url': graph_url(site=s['id']), 'active': s['id'] == site_id, 'open': s['id'] == site_id,
-            'children': [],
+            'children': [], 'region_id': s['region_id'],
         }
 
     def region_node(rid):
@@ -689,9 +696,20 @@ def build_sidebar(site_id=None, region_id=None, map_id=None):
          'url': graph_url(map=m.pk), 'active': m.pk == map_id}
         for m in CustomMap.objects.order_by('name')
     ]
+    # where devices are down right now, so that nobody has to open the tree to find the red numbers: locations (with their region) and custom maps
+    outages = []
+    for node in [n for n in _walk_sites(tree)]:
+        if node['down']:
+            chain = _region_chain(node['region_id'], regions) if node['region_id'] else []
+            outages.append({'name': node['name'], 'path': ' › '.join(r['name'] for r in chain), 'down': node['down'], 'url': node['url'],
+                            'active': node['active'], 'kind': 'site'})
+    outages += [{'name': m['name'], 'path': 'Custom map', 'down': m['down'], 'url': m['url'], 'active': m['active'], 'kind': 'map'}
+                for m in custom if m['down']]
+    outages.sort(key=lambda o: (-o['down'], o['name'].lower()))
     return {
         'tree': tree,
         'custom': custom,
+        'outages': outages,
         'total': len(device_ids),
         'total_down': len(down),
     }

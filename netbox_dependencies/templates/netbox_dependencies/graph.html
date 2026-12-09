@@ -47,12 +47,18 @@
       #dep-side { flex: 1 1 auto; width: 100%; }
       #dep-split { display: none; }
     }
-    #dep-sidebar { max-height: 84vh; overflow: auto; }
+    /* the filter stays on top while the list scrolls (and the whole panel stays in view while the page scrolls) */
+    #dep-sidebar { max-height: 84vh; display: flex; flex-direction: column; overflow: hidden; }
+    @media (min-width: 992px) {          /* below the sticky header of NetBox (56 px) */
+      #dep-side { position: sticky; top: 4.25rem; align-self: flex-start; }
+      #dep-sidebar { max-height: calc(100vh - 10rem); }      /* fits under the header of the page without scrolling it */
+    }
+    #dep-sidebar > .card-header { flex: 0 0 auto; }
+    #dep-sidebar > .card-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
     #dep-sidebar ul { list-style: none; margin: 0; padding-left: 1rem; }
     #dep-sidebar > .card-body > ul { padding-left: 0; }
     #dep-sidebar summary { cursor: pointer; padding: .15rem 0; }
     #dep-sidebar .dep-scope-leaf { padding: .15rem 0 .15rem 1rem; }
-    #dep-side-devices { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid var(--tblr-border-color, #e6e9ef); }
     #dep-side-devices .dep-side-head { font-size: .72rem; text-transform: uppercase; opacity: .6; margin: 0 0 .2rem .2rem; }
     #dep-side-devices .dep-side-empty { font-size: .82rem; opacity: .65; padding: .2rem; }
     #dep-side-devices .dep-side-dev { display: flex; align-items: center; gap: .5rem; padding: .3rem .35rem; border-radius: 6px;
@@ -65,6 +71,30 @@
     #dep-sidebar .active > a, #dep-sidebar .active a { font-weight: 700; }
     #dep-sidebar .active { background: rgba(66, 153, 225, .15); border-radius: 4px; }
     #dep-sidebar .badge { font-size: .7rem; }
+    .dep-filter-wrap { position: relative; }
+    .dep-filter-wrap .form-control { padding-right: 1.9rem; }
+    .dep-filter-clear { position: absolute; right: .3rem; top: 50%; transform: translateY(-50%); border: 0; background: none; color: inherit; opacity: .55;
+                        font-size: 1.15rem; line-height: 1; padding: 0 .3rem; cursor: pointer; }
+    .dep-filter-clear:hover { opacity: 1; }
+    .dep-filter-clear[hidden] { display: none; }
+    /* outages: where devices are down, at the top of the panel */
+    .dep-outages-box { padding: .45rem .5rem .35rem; border-radius: 8px; border: 1px solid rgba(214, 57, 57, .35); background: rgba(214, 57, 57, .06); }
+    .dep-out-row, #dep-side-results .dep-res { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .2rem .35rem; border-radius: 6px;
+                                                color: inherit; text-decoration: none; }
+    .dep-out-row:hover, #dep-side-results .dep-res:hover, #dep-side-results .dep-res.sel { background: rgba(var(--tblr-primary-rgb, 6, 111, 209), .1); color: inherit; }
+    .dep-out-row.active { background: rgba(66, 153, 225, .15); }
+    .dep-out-main { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+    .dep-out-main strong { font-weight: 600; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dep-out-path { font-size: .72rem; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dep-out-more summary { cursor: pointer; padding: .1rem .35rem; opacity: .7; }
+    /* search results: locations (with the path to them) and devices */
+    #dep-side-results .dep-res-head { font-size: .72rem; text-transform: uppercase; opacity: .6; margin: .5rem 0 .2rem .2rem; }
+    #dep-side-results .dep-res-head:first-child { margin-top: 0; }
+    #dep-side-results .dep-res i { opacity: .6; flex: 0 0 auto; }
+    #dep-side-results .dep-res-left { min-width: 0; display: flex; align-items: center; gap: .5rem; }
+    #dep-side-results .dep-res-badges { display: flex; gap: .2rem; flex: 0 0 auto; }
+    #dep-side-results mark { padding: 0; background: rgba(245, 159, 0, .35); color: inherit; border-radius: 2px; }
+    #dep-side-results .dep-side-empty { font-size: .82rem; opacity: .65; padding: .2rem; }
     .dep-chips a { margin: 0 .35rem .35rem 0; }
     .dep-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem 1rem; border-top: 1px solid var(--tblr-border-color, #444); }
     .dep-toolbar .form-control { width: 230px; }
@@ -315,10 +345,44 @@
     <div id="dep-side" class="mb-3">
       <div class="card" id="dep-sidebar">
         <div class="card-header">
-          <input type="search" id="dep-sidebar-filter" class="form-control form-control-sm" placeholder="Filter locations, find a device (name, IP)…"
-                 autocomplete="off" data-search-url="{% url 'plugins-api:netbox_dependencies-api:topology_search' %}">
+          <div class="dep-filter-wrap">
+            <input type="search" id="dep-sidebar-filter" class="form-control form-control-sm" placeholder="Find a location or a device (name, IP)…  ( f )"
+                   autocomplete="off" role="combobox" aria-expanded="false" aria-controls="dep-side-results" aria-autocomplete="list"
+                   data-search-url="{% url 'plugins-api:netbox_dependencies-api:topology_search' %}">
+            <button type="button" id="dep-side-clear" class="dep-filter-clear" title="Clear (Esc)" aria-label="Clear the search" hidden>×</button>
+          </div>
         </div>
         <div class="card-body p-2">
+          <div id="dep-side-results" role="listbox" hidden>
+            <div id="dep-side-locs"></div>
+            <div id="dep-side-devices"></div>
+          </div>
+          <div id="dep-side-tree">
+          {% if sidebar.outages %}
+            <div class="dep-outages-box mb-2">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small text-uppercase text-danger fw-bold"><i class="mdi mdi-alert-circle-outline"></i> Outages</span>
+                <span class="badge text-bg-red" title="Devices down">{{ sidebar.total_down }}</span>
+              </div>
+              {% for o in sidebar.outages|slice:":6" %}
+                <a href="{{ o.url }}" class="dep-out-row{% if o.active %} active{% endif %}">
+                  <span class="dep-out-main"><strong>{{ o.name }}</strong>{% if o.path %}<span class="dep-out-path">{{ o.path }}</span>{% endif %}</span>
+                  <span class="badge text-bg-red">{{ o.down }}</span>
+                </a>
+              {% endfor %}
+              {% if sidebar.outages|length > 6 %}
+                <details class="dep-out-more">
+                  <summary class="small">{{ sidebar.outages|length|add:"-6" }} more</summary>
+                  {% for o in sidebar.outages|slice:"6:" %}
+                    <a href="{{ o.url }}" class="dep-out-row{% if o.active %} active{% endif %}">
+                      <span class="dep-out-main"><strong>{{ o.name }}</strong>{% if o.path %}<span class="dep-out-path">{{ o.path }}</span>{% endif %}</span>
+                      <span class="badge text-bg-red">{{ o.down }}</span>
+                    </a>
+                  {% endfor %}
+                </details>
+              {% endif %}
+            </div>
+          {% endif %}
           <div class="dep-scope-leaf {% if scope == 'all' %}active{% endif %} mb-1">
             <a href="{% url 'plugins:netbox_dependencies:graph' %}"><strong>All</strong></a>
             <span class="badge text-bg-secondary">{{ sidebar.total }}</span>
@@ -328,7 +392,7 @@
             <span class="small text-uppercase text-muted">Custom maps</span>
             <a href="{% url 'plugins:netbox_dependencies:custommap_list' %}" class="small">Manage</a>
           </div>
-          <ul class="mb-2">
+          <ul class="mb-2" id="dep-custom-list">
             {% for m in sidebar.custom %}
               <li class="dep-scope">
                 <div class="dep-scope-leaf {% if m.active %}active{% endif %}">
@@ -348,8 +412,7 @@
             {% endfor %}
           </ul>
           {% if not sidebar.tree %}<div class="text-muted small p-2">No dependencies yet.</div>{% endif %}
-          <div id="dep-side-noloc" class="text-muted small ps-3" hidden>No location matches.</div>
-          <div id="dep-side-devices" hidden></div>
+          </div>
         </div>
       </div>
     </div>
@@ -634,56 +697,138 @@
       remember(w);
     });
 
-    // ---- filter in the sidebar: the locations are filtered by name; devices of the topology are searched by name or IP
+    // ---- search in the sidebar: locations and custom maps (with the path to them) are found in the panel itself, devices of the topology by name or IP
+    // from the server; the results replace the tree while something is typed. Up / Down move along them, Enter opens one, Esc clears, "f" focuses the field
+    // ("/" is taken by the search of NetBox itself).
     (function () {
       var input = document.getElementById('dep-sidebar-filter');
+      var clear = document.getElementById('dep-side-clear');
+      var results = document.getElementById('dep-side-results');
+      var tree = document.getElementById('dep-side-tree');
+      var locBox = document.getElementById('dep-side-locs');
       var box = document.getElementById('dep-side-devices');
       var timer = null, seq = 0;
       function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text) { e.textContent = text; } return e; }
+      function fold(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }     // Zilina finds Žilina
+      function marked(parent, text, q) {                          // the matched part of a name in <mark>
+        var at = q ? fold(text).indexOf(q) : -1;
+        if (at < 0 || fold(text).length !== text.length) { parent.appendChild(document.createTextNode(text)); return parent; }
+        parent.appendChild(document.createTextNode(text.slice(0, at)));
+        parent.appendChild(mk('mark', '', text.slice(at, at + q.length)));
+        parent.appendChild(document.createTextNode(text.slice(at + q.length)));
+        return parent;
+      }
+      // the locations and custom maps of the panel, read once from the tree
+      var index = [];
+      document.querySelectorAll('#dep-sidebar li.dep-scope').forEach(function (li) {
+        var head = li.querySelector(':scope > details > summary, :scope > .dep-scope-leaf');
+        var link = head && head.querySelector('a');
+        if (!link) { return; }                                      // a group without a map of its own ("No region")
+        var path = [], up = li.parentElement;
+        while (up && up.id !== 'dep-side-tree') {
+          if (up.matches && up.matches('li.dep-scope')) {
+            var name = up.querySelector(':scope > details > summary, :scope > .dep-scope-leaf');
+            if (name) { path.unshift(name.textContent.replace(/\s+/g, ' ').trim().replace(/\s*\d+(\s+\d+)?$/, '')); }
+          }
+          up = up.parentElement;
+        }
+        var badges = head.querySelectorAll('.badge');
+        var custom = !!li.closest('#dep-custom-list');
+        index.push({name: link.textContent.trim(), key: fold(link.textContent.trim()), url: link.href, path: custom ? 'Custom map' : path.join(' › '),
+                    count: badges[0] ? badges[0].textContent : '', down: badges[1] ? badges[1].textContent : '', custom: custom,
+                    kind: custom ? 'map' : (li.querySelector(':scope > details') ? 'region' : 'site')});
+      });
+      function row(href, icon, title, meta, badges, q, name) {
+        var a = mk('a', 'dep-res'); a.href = href; a.setAttribute('role', 'option');
+        var left = mk('span', 'dep-res-left');
+        left.appendChild(mk('i', 'mdi ' + icon));
+        var main = mk('span', 'dep-out-main');
+        main.appendChild(marked(mk('strong'), title, q));
+        if (meta) { main.appendChild(mk('span', 'dep-out-path', meta)); }
+        left.appendChild(main); a.appendChild(left);
+        if (badges && badges.length) {
+          var bx = mk('span', 'dep-res-badges');
+          badges.forEach(function (b) { bx.appendChild(mk('span', 'badge ' + (b.red ? 'text-bg-red' : 'text-bg-secondary'), b.text)); });
+          a.appendChild(bx);
+        }
+        return a;
+      }
+      function renderLocations(q) {
+        locBox.innerHTML = '';
+        if (!q) { return; }
+        var hits = index.filter(function (e) { return e.key.indexOf(q) >= 0; });
+        hits.sort(function (x, y) { return (x.key.indexOf(q) === 0 ? 0 : 1) - (y.key.indexOf(q) === 0 ? 0 : 1) || x.name.localeCompare(y.name); });
+        locBox.appendChild(mk('div', 'dep-res-head', 'Locations and maps'));
+        if (!hits.length) { locBox.appendChild(mk('div', 'dep-side-empty', 'No location or map matches.')); return; }
+        hits.slice(0, 30).forEach(function (e) {
+          var badges = [{text: e.count}]; if (e.down) { badges.push({text: e.down, red: true}); }
+          locBox.appendChild(row(e.url, e.kind === 'map' ? 'mdi-vector-square' : e.kind === 'region' ? 'mdi-map-outline' : 'mdi-map-marker-outline', e.name, e.path, badges, q));
+        });
+        if (hits.length > 30) { locBox.appendChild(mk('div', 'dep-side-empty', '+ ' + (hits.length - 30) + ' more, type more letters.')); }
+      }
       function renderDevices(q, rows) {
         box.innerHTML = '';
-        if (!q) { box.hidden = true; return; }
-        box.hidden = false;
-        box.appendChild(mk('div', 'dep-side-head', 'Devices'));
+        if (!q) { return; }
+        box.appendChild(mk('div', 'dep-res-head', 'Devices'));
         if (!rows.length) { box.appendChild(mk('div', 'dep-side-empty', 'No device in the topology matches.')); return; }
         rows.forEach(function (r) {
-          var a = mk('a', 'dep-side-dev');
-          a.href = r.graph_url;
+          var a = row(r.graph_url, 'mdi-server-network', r.name, [r.ip, r.site].filter(Boolean).join(' · '), null, q);
           a.title = 'Open the map of ' + r.site + ' with ' + r.name + ' selected';
-          var main = mk('span', 'dep-side-main');
-          main.appendChild(mk('strong', '', r.name));
-          main.appendChild(mk('span', 'dep-side-meta', [r.ip, r.site].filter(Boolean).join(' · ')));
-          a.appendChild(mk('i', 'mdi mdi-server-network'));
-          a.appendChild(main);
           box.appendChild(a);
         });
       }
+      function options() { return Array.prototype.slice.call(results.querySelectorAll('a.dep-res')); }
+      function select(i) {
+        var all = options();
+        if (!all.length) { return; }
+        all.forEach(function (a) { a.classList.remove('sel'); a.removeAttribute('aria-selected'); });
+        var pick = all[(i + all.length) % all.length];
+        pick.classList.add('sel'); pick.setAttribute('aria-selected', 'true');
+        input.setAttribute('aria-activedescendant', pick.id || '');
+        pick.scrollIntoView({block: 'nearest'});
+      }
+      function selectedIndex() { return options().findIndex(function (a) { return a.classList.contains('sel'); }); }
       function search(q) {
         clearTimeout(timer);
         if (q.length < 2) { seq++; renderDevices('', []); return; }
         timer = setTimeout(function () {
           var mine = ++seq;
-          fetch(input.getAttribute('data-search-url') + '?topology=1&q=' + encodeURIComponent(q), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+          fetch(input.getAttribute('data-search-url') + '?topology=1&q=' + encodeURIComponent(input.value.trim()), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
             .then(function (r) { return r.ok ? r.json() : {results: []}; })
-            .then(function (res) { if (mine === seq) { renderDevices(q, res.results || []); } })
+            .then(function (res) { if (mine === seq) { var keep = selectedIndex(); renderDevices(q, res.results || []); if (keep >= 0) { select(keep); } } })
             .catch(function () { if (mine === seq) { renderDevices('', []); } });
         }, 250);
       }
-      input.addEventListener('input', function () {
-        var q = this.value.trim().toLowerCase();
-        document.querySelectorAll('#dep-sidebar li.dep-scope').forEach(function (li) {
-          var match = !q || li.textContent.toLowerCase().indexOf(q) >= 0;
-          li.style.display = match ? '' : 'none';
-          if (q && match) { li.querySelectorAll('details').forEach(function (d) { d.open = true; }); }
-        });
-        var anyLocation = Array.prototype.some.call(document.querySelectorAll('#dep-sidebar li.dep-scope'), function (li) { return li.style.display !== 'none'; });
-        document.getElementById('dep-side-noloc').hidden = !q || anyLocation;
-        search(this.value.trim());
+      function update() {
+        var q = fold(input.value.trim());
+        clear.hidden = !input.value;
+        results.hidden = !q; tree.hidden = !!q;
+        input.setAttribute('aria-expanded', q ? 'true' : 'false');
+        renderLocations(q);
+        if (q.length < 2) { renderDevices('', []); }
+        search(q);
+        if (q) { select(0); }                                        // Enter opens the first result
+      }
+      input.addEventListener('input', update);
+      input.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+          if (!options().length) { return; }
+          ev.preventDefault();
+          select(selectedIndex() + (ev.key === 'ArrowDown' ? 1 : -1));
+        } else if (ev.key === 'Enter') {
+          var all = options(), at = selectedIndex();
+          var target = all[at >= 0 ? at : 0];
+          if (target) { ev.preventDefault(); window.location.href = target.href; }
+        } else if (ev.key === 'Escape' && input.value) {
+          ev.preventDefault(); ev.stopPropagation(); input.value = ''; update();
+        }
       });
-      input.addEventListener('keydown', function (ev) {          // Enter opens the first device found
-        if (ev.key !== 'Enter') { return; }
-        var first = box.querySelector('a.dep-side-dev');
-        if (first) { ev.preventDefault(); window.location.href = first.href; }
+      clear.addEventListener('click', function () { input.value = ''; update(); input.focus(); });
+      document.addEventListener('keydown', function (ev) {         // "f" (find) jumps to the field
+        if (ev.key !== 'f' || ev.ctrlKey || ev.metaKey || ev.altKey) { return; }
+        var t = ev.target || {}, tag = (t.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable) { return; }
+        ev.preventDefault(); input.focus(); input.select();
       });
     })();
 

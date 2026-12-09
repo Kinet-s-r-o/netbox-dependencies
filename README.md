@@ -70,6 +70,7 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
   tags stay); refused when it would create a cycle. API:
   `POST /api/plugins/dependencies/dependencies/<id>/reverse/`.
 - **Find a device:** the filter above the locations in the graph also finds devices of the topology by name or IP and opens the map of their site with the device selected.
+- **Left panel:** a list of outages on top, and a search that finds locations, maps and devices (arrows + Enter, Esc to clear, `f` to focus).
 - **Back where you were:** *Edit* of a link or of a custom map returns to the map after *Cancel* / *Save*, and the menu link *Dependency graph*
   continues on the map you left last (*Open the overview* in the notice, or *All* in the breadcrumb, shows the overview).
 - **Right-click menu of a device** (a long-press on a touch screen): *Highlight dependents* shows everything below it; *Add dependent…* / *Add parent…*
