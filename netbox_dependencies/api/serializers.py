@@ -58,7 +58,7 @@ SCOPE_PATTERN = re.compile(r'all|site:\d+|region:\d+|map:\d+')
 
 
 class ShapeSerializer(serializers.ModelSerializer):
-    """A shape drawn on a map (cloud / device that is not monitored / note). Plain DRF: shapes are edited from the graph only."""
+    """A shape drawn on a map (cloud / device that is not monitored / note / link to a map). Plain DRF: shapes are edited from the graph only."""
 
     kind = serializers.ChoiceField(choices=[c[0] for c in ShapeKindChoices.CHOICES], required=False)
     color = serializers.ChoiceField(choices=list(ShapeColorChoices.PALETTE), required=False)

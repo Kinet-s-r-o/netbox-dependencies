@@ -41,10 +41,10 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
   a plain line without an arrow that has **no effect on the outage analysis**, so there is no need to decide which one is the parent.
   Hold *Shift* when you release the dragged arrow, or choose *Peer (equal)* in the dialog; peer links are also managed under *Dependencies →
   Peer links* and shown in the tree. A pair is either a dependency or a peer link.
-- **Shapes (documenting things that are not monitored):** in edit mode *Add shape* puts three kinds of drawn objects on a map, like the labels of an
-  old network map: a **device** (not monitored: a grey card with a dashed outline, an optional icon - for example a **cloud** for a network or a
-  place that is not a device - a name and details; it has no status) and a **note** (a coloured label with free text, for example a battery or a
-  reminder) and a **map** (a cloud that opens another map - a custom map, a location, a region or the whole graph - and shows its
+- **Shapes (documenting things that are not monitored):** in edit mode *Add shape* puts four kinds of drawn objects on a map, like the labels of an
+  old network map: a **device** (not monitored: a grey card with a dashed outline, an optional icon, a name and details; it has no status), a
+  **note** (a coloured label with free text, for example a battery or a reminder), a **cloud** (a plain cloud with your own text, without an
+  outline - a converter, a foreign network, a provider's link; it opens nothing and has no status) and a **map** (a cloud that opens another map - a custom map, a location, a region or the whole graph - and shows its
   state: it turns red when something on that map is down and counts its devices, like the submaps of The Dude; a custom map can mix such
   clouds with its devices). Eight colours for the light and the dark theme (a map cloud takes the colour of its state). Click a shape in edit mode to change its colour from the bar above it or to *Edit* / *Delete* it, with *Undo*. Shapes can be linked with a
   plain line (medium and a label such as *17 GHz*) to devices or to each other by dragging from their dot; they have **no effect on the outage

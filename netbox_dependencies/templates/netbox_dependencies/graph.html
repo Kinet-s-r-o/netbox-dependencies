@@ -277,6 +277,12 @@
     .dep-float .dep-pair .dep-pair-arrow { color: var(--tblr-primary, #066fd1); font-size: 1.1rem; }
     .dep-float .dep-pair .btn { margin-left: auto; width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
     .dep-float .dep-float-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .9rem; }
+    /* "are you sure?" before something is taken off the map: in the middle of the window, above the header of NetBox */
+    .dep-confirm-back { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 1rem;
+                        background: rgba(0, 0, 0, .35); }
+    .dep-confirm-back .dep-float { position: static; max-width: 100%; }
+    .dep-confirm-back .dep-confirm-what { font-weight: 600; overflow-wrap: anywhere; margin-bottom: .35rem; }
+    .dep-confirm-back .dep-float-head .dep-float-icon.danger { color: var(--tblr-danger, #d63939); background: rgba(var(--tblr-danger-rgb, 214, 57, 57), .1); }
     .dep-search { position: relative; }
     .dep-search > i { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); opacity: .5; pointer-events: none; }
     .dep-search > input { padding-left: 2rem; }
@@ -292,7 +298,7 @@
     #dep-edit-toggle.active { background: var(--tblr-primary, #4299e1); color: #fff; }
     /* shapes (clouds, devices that are not monitored, notes): the dialog and the info popup */
     .dep-float textarea { resize: vertical; min-height: 4.2rem; }
-    .dep-float .dep-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+    .dep-float .dep-kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; }
     .dep-float .dep-kind { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .45rem .2rem; font-size: .76rem; line-height: 1.15;
                            text-align: center; border-radius: 8px; cursor: pointer; color: inherit; background: none;
                            border: 1px solid var(--tblr-border-color, #d0d7e2); }
@@ -1236,11 +1242,12 @@
     var SHAPE_OPT = data.shape_options || {kinds: [], colors: [], icons: []};
     var SHAPE_COLOR = {};
     SHAPE_OPT.colors.forEach(function (c) { SHAPE_COLOR[c.value] = c; });
-    var SHAPE_KIND_ICON = {device: 'mdi-eye-off-outline', note: 'mdi-note-text-outline', map: 'mdi-cloud-outline'};
-    var SHAPE_KIND_DEFAULT_COLOR = {device: 'gray', note: 'yellow', map: 'blue'};
+    var SHAPE_KIND_ICON = {device: 'mdi-eye-off-outline', note: 'mdi-note-text-outline', cloud: 'mdi-cloud', map: 'mdi-cloud-outline'};
+    var SHAPE_KIND_DEFAULT_COLOR = {device: 'gray', note: 'yellow', cloud: 'yellow', map: 'blue'};
     var SHAPE_KIND_HINT = {
-      device: 'A device that exists but is not monitored (or is not in NetBox), or a network that is not a device: pick the Cloud icon. It has no status and does not affect outages.',
+      device: 'A device that exists but is not monitored (or is not in NetBox). It has no status and does not affect outages.',
       note: 'A free note on the map: a battery, a power source, a reminder.',
+      cloud: 'A plain cloud with your text: a converter, a foreign network, a link of a provider. It opens nothing, has no status and does not affect outages.',
       map: 'A cloud that opens another map (a custom map, a location, a region or the whole graph) and shows its state: red when something on it is down.'};
     function shapeColors(colorKey) {
       var c = SHAPE_COLOR[colorKey] || SHAPE_COLOR.gray || {light: {fill: '#e6e8ec', line: '#aab1bd', text: '#2a313d'}, dark: {fill: '#3a4452', line: '#7d8a9c', text: '#e3e8ef'}};
@@ -1256,6 +1263,28 @@
       var w = Math.max(60, Math.min(340, Math.max.apply(null, widths) + extra)), tw = w - extra + 2;
       var lines = widths.reduce(function (t, x) { return t + Math.max(1, Math.ceil(x / tw)); }, 0);
       return {w: Math.ceil(w), h: Math.max(28, lines * 17 + 11), tw: Math.ceil(tw)};
+    }
+    // a plain cloud: wider and higher than its text, so that the text stays inside the lobes
+    function plainCloudBox(n) {
+      var widths = (n.data('plabel') || '').split('\n').map(function (l) { return textWidth(l, SHAPE_SIZE); });
+      var w = Math.ceil(Math.max(120, Math.min(360, Math.max.apply(null, widths) * 1.35 + 20))), tw = Math.floor(w * 0.76);
+      var lines = widths.reduce(function (t, x) { return t + Math.max(1, Math.ceil(x / tw)); }, 0);
+      return {w: w, h: Math.ceil(Math.max(70, w * 0.34, lines * 17 + 46)), tw: tw};
+    }
+    var PLAIN_CLOUD_CACHE = {};
+    // one colour and no outline (a location or a map cloud has one, with its state); `ring` outlines a picked or found cloud
+    function plainCloudUri(fill, ring) {
+      var key = fill + '|' + (ring || '');
+      if (!PLAIN_CLOUD_CACHE[key]) {
+        PLAIN_CLOUD_CACHE[key] = svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="196" height="95" viewBox="2 -4 196 95" preserveAspectRatio="none">' +
+          (ring ? '<g fill="' + ring + '" stroke="' + ring + '" stroke-width="7">' + CLOUD_LOBES + '</g>' : '') +
+          '<g fill="' + fill + '">' + CLOUD_LOBES + '</g></svg>');
+      }
+      return PLAIN_CLOUD_CACHE[key];
+    }
+    function plainCloudRing(n) {
+      if (n.selected() || n.hasClass('picked') || n.hasClass('edit-target')) { return '#4299e1'; }
+      return n.hasClass('match') ? '#f59f00' : '';
     }
     // ---- edges: smooth S-curves that leave the parent and enter the child vertically (like an org chart)
     function curveOf(e) {
@@ -1331,6 +1360,14 @@
           'background-width': [ICON_SIZE], 'background-height': [ICON_SIZE], 'background-position-x': [CARD_PAD + 'px'], 'background-position-y': ['50%'],
           'background-repeat': 'no-repeat', 'background-clip': 'none'
         }},
+        {selector: 'node[skind = "cloud"]', style: {
+          'shape': 'ellipse', 'background-opacity': 0, 'border-width': 0, 'corner-radius': 0, 'underlay-shape': 'ellipse',
+          'width': function (n) { return plainCloudBox(n).w; }, 'height': function (n) { return plainCloudBox(n).h; },
+          'text-max-width': function (n) { return plainCloudBox(n).tw; },
+          'background-image': function (n) { return plainCloudUri(sc(n).fill, plainCloudRing(n)); },
+          'background-width': '100%', 'background-height': '100%', 'background-position-x': '50%', 'background-position-y': '50%',
+          'background-repeat': 'no-repeat', 'background-clip': 'none'
+        }},
         {selector: 'node[skind = "map"]', style: {
           'shape': 'ellipse', 'background-opacity': 0, 'border-width': 0, 'width': 190, 'height': 88, 'corner-radius': 0,
           'background-width': '100%', 'background-height': '100%', 'background-fit': 'none', 'background-clip': 'none',
@@ -1355,6 +1392,7 @@
         {selector: 'node.hl-dep', style: {'border-width': 2.5, 'border-color': '#4299e1'}},
         {selector: 'node.dim', style: {'opacity': 0.25}},
         {selector: 'node.nomatch', style: {'opacity': 0.18}},
+        {selector: 'node[skind = "cloud"]', style: {'border-width': 0, 'underlay-opacity': 0}},     // its outline is in its picture
         {selector: 'edge', style: {
           // bezier = a straight line; parallel links fan out by the step size. No control points here: Cytoscape would take
           // them as the distance between parallel links (two opposite links to one cloud bent sharply)
@@ -2561,7 +2599,8 @@
         return {kids: kids};
       }
       var c = shapeColors(d.color || 'gray');
-      return {kids: [hvHead(hvRound(d.skind === 'note' ? 'mdi-note-text-outline' : 'mdi-shape-outline', c.line), d.skind === 'note' ? 'Note' : 'Device (not monitored)', []),
+      var head = {note: ['mdi-note-text-outline', 'Note'], cloud: ['mdi-cloud', 'Cloud']}[d.skind] || ['mdi-shape-outline', 'Device (not monitored)'];
+      return {kids: [hvHead(hvRound(head[0], c.line), head[1], []),
                      hvNotes('', [el('div', {text: hvShort(d.text, 300)})], true)]};
     }
     function mediumState(medium) {
@@ -2791,9 +2830,11 @@
       function row(swatch, text) { box.appendChild(el('div', {class: 'dep-leg-row'}, [el('span', {class: 'sw'}, [swatch]), text])); }
       var light = shapeColors('yellow'), grey = shapeColors('gray');
       var dev = el('span', {class: 'dot'}); dev.style.cssText = 'width:34px;height:20px;border-radius:6px;background:' + grey.fill + ';border:2px dashed ' + grey.line;
-      row(dev, 'Device that is not monitored (or not in NetBox), with an icon - for example a cloud for a network: no status, no effect on outages');
+      row(dev, 'Device that is not monitored (or not in NetBox), with an icon: no status, no effect on outages');
       var note = el('span', {class: 'dot'}); note.style.cssText = 'width:34px;height:20px;border-radius:4px;background:' + light.fill + ';border:1.5px solid ' + light.line;
       row(note, 'Note');
+      var plain = new Image(); plain.width = 46; plain.height = 22; plain.alt = ''; plain.src = plainCloudUri(light.fill);
+      row(plain, 'Cloud: your own text (a converter, a foreign network): opens nothing, no status, no effect on outages');
       var cl = new Image(); cl.width = 46; cl.alt = ''; cl.src = CLOUD[isDark() ? 'dark' : 'light'].up;
       row(cl, 'Map: a cloud you draw that opens another map (a custom map, a location, a region) and shows its state');
     })();
@@ -2896,6 +2937,40 @@
       });
 
       // ---- small helpers
+      // asked before anything is taken off the map: `o` = {title, what, note, ok, icon, safe} and `run` for a "yes"
+      var closeConfirm = null;
+      function askConfirm(o, run) {
+        if (closeConfirm) { closeConfirm(); }
+        var before = document.activeElement;
+        var cancel = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary', text: 'Cancel'});
+        var ok = el('button', {type: 'button', class: 'btn btn-sm ' + (o.safe ? 'btn-primary' : 'btn-danger'), text: o.ok});
+        var head = floatHead(o.icon || 'mdi-delete-outline', o.title, function () { close(); });
+        if (!o.safe) { head.querySelector('.dep-float-icon').classList.add('danger'); }
+        var back = el('div', {class: 'dep-confirm-back'}, [el('div', {class: 'dep-float', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': o.title}, [
+          head, el('div', {class: 'dep-confirm-what', text: o.what}), el('div', {class: 'text-muted small', text: o.note}),
+          el('div', {class: 'dep-float-actions'}, [cancel, ok])])]);
+        function keys(ev) {             // while it is open no key reaches the map (Delete would ask again, Esc would close the popup behind)
+          ev.stopPropagation();
+          if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+          if (ev.key === 'Tab') { ev.preventDefault(); (document.activeElement === cancel ? ok : cancel).focus(); }
+        }
+        function close() {
+          window.removeEventListener('keydown', keys, true);
+          back.remove(); closeConfirm = null;
+          if (before && before.focus) { before.focus(); }
+        }
+        closeConfirm = close;
+        cancel.addEventListener('click', close);
+        ok.addEventListener('click', function () { close(); run(); });
+        back.addEventListener('mousedown', function (ev) { if (ev.target === back) { ev.preventDefault(); close(); } });
+        window.addEventListener('keydown', keys, true);
+        document.body.appendChild(back);
+        cancel.focus();                 // an Enter pressed too quickly keeps everything
+      }
+      function confirmLinkDelete(peer, label, run) {
+        askConfirm({title: peer ? 'Delete the peer link?' : 'Delete the dependency?', what: label, ok: 'Delete',
+                    note: 'It is deleted in NetBox, so it disappears from all maps' + (peer ? '.' : ' and no longer counts for outages.')}, run);
+      }
       function actionToast(text, label, action) {
         floatToast({text: text, action: action, label: label, icon: /^Deleted/.test(text) ? 'mdi-delete-outline' : 'mdi-check'});
       }
@@ -2989,23 +3064,26 @@
       function deleteLink(edge) {
         if (edge.data('slink')) { deleteShapeLink(edge); return; }
         var d = edge.data(), peer = !!d.peer, label = linkLabel(edge);
-        if (!window.confirm('Delete the ' + (peer ? 'peer link ' : 'dependency ') + label + '?')) { return; }
-        var fromId = d.from_id || edge.source().data('devid'), toId = d.to_id || edge.target().data('devid');      // a cloud has no device id: the link keeps both
-        var toCloud = !!(edge.source().data('cloud') || edge.target().data('cloud'));
-        var restore = peer
-          ? {device_a: fromId, device_b: toId, medium: d.medium, description: d.description || ''}
-          : {upstream: fromId, downstream: toId, dependency_type: d.type, medium: d.medium, description: d.description || ''};
-        apiSend('DELETE', apiFor(peer) + d.pk + '/').then(function () {
-          removeEdge(edge);
-          actionToast('Deleted ' + label + '.', 'Undo', function () {
-            if (toCloud) {          // the other end is not on this map: the line is drawn again by reloading the page
-              apiSend('POST', apiFor(peer), restore).then(function () { window.location.reload(); })
-                .catch(function (err) { toast('Could not restore the link (' + err.message + ').'); });
-              return;
-            }
-            createLink(restore, peer).catch(function (err) { toast('Could not restore the link (' + err.message + ').'); });
-          });
-        }).catch(function (err) { toast('Could not delete the link (' + err.message + ').'); });
+        // a cloud is a whole location: the question names the device of it that the link goes to
+        var asked = (edge.source().data('cloud') || edge.target().data('cloud')) ? d.from_name + (peer ? ' ↔ ' : ' → ') + d.to_name : label;
+        confirmLinkDelete(peer, asked, function () {
+          var fromId = d.from_id || edge.source().data('devid'), toId = d.to_id || edge.target().data('devid');      // a cloud has no device id: the link keeps both
+          var toCloud = !!(edge.source().data('cloud') || edge.target().data('cloud'));
+          var restore = peer
+            ? {device_a: fromId, device_b: toId, medium: d.medium, description: d.description || ''}
+            : {upstream: fromId, downstream: toId, dependency_type: d.type, medium: d.medium, description: d.description || ''};
+          apiSend('DELETE', apiFor(peer) + d.pk + '/').then(function () {
+            removeEdge(edge);
+            actionToast('Deleted ' + label + '.', 'Undo', function () {
+              if (toCloud) {          // the other end is not on this map: the line is drawn again by reloading the page
+                apiSend('POST', apiFor(peer), restore).then(function () { window.location.reload(); })
+                  .catch(function (err) { toast('Could not restore the link (' + err.message + ').'); });
+                return;
+              }
+              createLink(restore, peer).catch(function (err) { toast('Could not restore the link (' + err.message + ').'); });
+            });
+          }).catch(function (err) { toast('Could not delete the link (' + err.message + ').'); });
+        });
       }
       function undoCreate(pk, peer) {
         var edge = cy.getElementById((peer ? 'p' : 'e') + pk);
@@ -3187,13 +3265,15 @@
       function deleteShapeLink(edge) {
         var d = edge.data(), label = linkLabel(edge);
         var restore = Object.assign(shapeLinkFields(edge.source(), edge.target()), {medium: d.medium, label: d.label_text || ''});
-        apiSend('DELETE', data.shape_link_api + d.pk + '/').then(function () {
-          removeEdge(edge);
-          actionToast('Deleted the line ' + label + '.', 'Undo', function () {
-            apiSend('POST', data.shape_link_api, restore).then(function (res) { addShapeEdge(res.edge); })
-              .catch(function (err) { toast('Could not restore the line (' + err.message + ').'); });
-          });
-        }).catch(function (err) { toast('Could not delete the line (' + err.message + ').'); });
+        askConfirm({title: 'Delete the line?', what: label, ok: 'Delete', note: 'The line drawn by hand is removed from this map.'}, function () {
+          apiSend('DELETE', data.shape_link_api + d.pk + '/').then(function () {
+            removeEdge(edge);
+            actionToast('Deleted the line ' + label + '.', 'Undo', function () {
+              apiSend('POST', data.shape_link_api, restore).then(function (res) { addShapeEdge(res.edge); })
+                .catch(function (err) { toast('Could not restore the line (' + err.message + ').'); });
+            });
+          }).catch(function (err) { toast('Could not delete the line (' + err.message + ').'); });
+        });
       }
       // a new line from the handle of a shape (or to a shape), or - with `existing` - the medium and the label of a line that is drawn already
       function openShapeLinkPop(from, to, pt, existing) {
@@ -3252,8 +3332,8 @@
         var editing = !!node, d = editing ? node.data() : {};
         var state = {kind: d.skind || lsGet('depLastShapeKind', 'device'), color: d.color || '', touched: editing};
         if (!SHAPE_KIND_ICON[state.kind]) { state.kind = 'device'; }
-        var SHORT = {device: 'Device', note: 'Note', map: 'Map'};
-        var PLACEHOLDER = {device: 'Name\nIP address or details (optional)', note: 'for example: UPS 850 - 7x7.5 Ah batteries', map: 'Name on the cloud (empty: the name of the map)'};
+        var SHORT = {device: 'Device', note: 'Note', cloud: 'Cloud', map: 'Map'};
+        var PLACEHOLDER = {device: 'Name\nIP address or details (optional)', note: 'for example: UPS 850 - 7x7.5 Ah batteries', cloud: 'for example: opt. prevodnik 1', map: 'Name on the cloud (empty: the name of the map)'};
         var kindBtns = {};
         var kindRow = el('div', {class: 'dep-kinds', role: 'group', 'aria-label': 'Kind of shape'}, SHAPE_OPT.kinds.map(function (k) {
           var b = el('button', {type: 'button', class: 'dep-kind', title: SHAPE_KIND_HINT[k.value] || ''},
@@ -3358,25 +3438,29 @@
         });
         var snapshot = {kind: d.skind, text: d.text, color: d.color, icon: d.icon || '', target: d.target || '', scope: data.scope};
         var name = d.label;
-        apiSend('DELETE', shapeUrl(d.sid)).then(function () {
-          cy.remove(node);
-          data.nodes = data.nodes.filter(function (n) { return n.data.id !== d.id; });
-          data.edges = data.edges.filter(function (e) { return e.data.source !== d.id && e.data.target !== d.id; });
-          showDetail(null); updateCount(); scheduleSave(); scheduleMini();
-          actionToast('Deleted the shape ' + name + '.', 'Undo', function () {
-            apiSend('POST', data.shape_api, snapshot).then(function (res) {
-              var back = cy.add({group: 'nodes', data: prepareNode(res.node), position: {x: pos.x, y: pos.y}});
-              data.nodes.push({data: back.data()});
-              return lines.reduce(function (chain, ln) {
-                if (ln.other.removed()) { return chain; }
-                return chain.then(function () {
-                  return apiSend('POST', data.shape_link_api, Object.assign(shapeLinkFields(back, ln.other), {medium: ln.medium, label: ln.label}))
-                    .then(function (r) { addShapeEdge(r.edge); });
-                });
-              }, Promise.resolve()).then(function () { updateCount(); scheduleSave(); scheduleMini(); showDetail(back); });
-            }).catch(function (err) { toast('Could not restore the shape (' + err.message + ').'); });
-          });
-        }).catch(function (err) { toast('Could not delete the shape (' + err.message + ').'); });
+        askConfirm({title: 'Delete the shape?', what: name, ok: 'Delete',
+                    note: lines.length ? 'The shape and its ' + (lines.length === 1 ? 'line are' : lines.length + ' lines are') + ' removed from this map.'
+                                       : 'The shape is removed from this map.'}, function () {
+          apiSend('DELETE', shapeUrl(d.sid)).then(function () {
+            cy.remove(node);
+            data.nodes = data.nodes.filter(function (n) { return n.data.id !== d.id; });
+            data.edges = data.edges.filter(function (e) { return e.data.source !== d.id && e.data.target !== d.id; });
+            showDetail(null); updateCount(); scheduleSave(); scheduleMini();
+            actionToast('Deleted the shape ' + name + '.', 'Undo', function () {
+              apiSend('POST', data.shape_api, snapshot).then(function (res) {
+                var back = cy.add({group: 'nodes', data: prepareNode(res.node), position: {x: pos.x, y: pos.y}});
+                data.nodes.push({data: back.data()});
+                return lines.reduce(function (chain, ln) {
+                  if (ln.other.removed()) { return chain; }
+                  return chain.then(function () {
+                    return apiSend('POST', data.shape_link_api, Object.assign(shapeLinkFields(back, ln.other), {medium: ln.medium, label: ln.label}))
+                      .then(function (r) { addShapeEdge(r.edge); });
+                  });
+                }, Promise.resolve()).then(function () { updateCount(); scheduleSave(); scheduleMini(); showDetail(back); });
+              }).catch(function (err) { toast('Could not restore the shape (' + err.message + ').'); });
+            });
+          }).catch(function (err) { toast('Could not delete the shape (' + err.message + ').'); });
+        });
       }
       depEdit.editShape = function (node) { if (canSave) { openShapePop(node); } };
       depEdit.shapeButtons = function (node) {
@@ -3485,32 +3569,33 @@
       };
       function deleteMergedItem(edge, item) {
         var peer = !!item.peer, label = item.from_name + (peer ? ' ↔ ' : ' → ') + item.to_name;
-        if (!window.confirm('Delete the ' + (peer ? 'peer link ' : 'dependency ') + label + '?')) { return; }
-        var restore = peer
-          ? {device_a: item.from_id, device_b: item.to_id, medium: item.medium, description: item.description || ''}
-          : {upstream: item.from_id, downstream: item.to_id, dependency_type: item.type, medium: item.medium,
-             description: item.description || ''};
-        var ends = [edge.source(), edge.target()];
-        apiSend('DELETE', apiFor(peer) + item.pk + '/').then(function () {
-          var rest = edge.data('items').filter(function (i) { return i !== item; });
-          if (peer) { bump(item.from_id, 'peers', -1); bump(item.to_id, 'peers', -1); } else { bump(item.from_id, 'downs', -1); bump(item.to_id, 'ups', -1); }
-          if (!rest.length) {
-            var id = edge.id();
-            cy.remove(edge);
-            data.edges = data.edges.filter(function (e) { return e.data.id !== id; });
-            showDetail(null);
-          } else {
-            edge.data({items: rest, count: rest.length, elabel: rest.length + (rest.length === 1 ? ' link' : ' links')});
-            showEdgeDetail(edge);
-          }
-          ends.forEach(pruneCloud);
-          updateCount(); scheduleMini(); refreshLive();
-          actionToast('Deleted ' + label + '.', 'Undo', function () {
-            // the other end is not on this map, so the line is rebuilt by reloading the page
-            apiSend('POST', apiFor(peer), restore).then(function () { window.location.reload(); })
-              .catch(function (err) { toast('Could not restore the link (' + err.message + ').'); });
-          });
-        }).catch(function (err) { toast('Could not delete the link (' + err.message + ').'); });
+        confirmLinkDelete(peer, label, function () {
+          var restore = peer
+            ? {device_a: item.from_id, device_b: item.to_id, medium: item.medium, description: item.description || ''}
+            : {upstream: item.from_id, downstream: item.to_id, dependency_type: item.type, medium: item.medium,
+               description: item.description || ''};
+          var ends = [edge.source(), edge.target()];
+          apiSend('DELETE', apiFor(peer) + item.pk + '/').then(function () {
+            var rest = edge.data('items').filter(function (i) { return i !== item; });
+            if (peer) { bump(item.from_id, 'peers', -1); bump(item.to_id, 'peers', -1); } else { bump(item.from_id, 'downs', -1); bump(item.to_id, 'ups', -1); }
+            if (!rest.length) {
+              var id = edge.id();
+              cy.remove(edge);
+              data.edges = data.edges.filter(function (e) { return e.data.id !== id; });
+              showDetail(null);
+            } else {
+              edge.data({items: rest, count: rest.length, elabel: rest.length + (rest.length === 1 ? ' link' : ' links')});
+              showEdgeDetail(edge);
+            }
+            ends.forEach(pruneCloud);
+            updateCount(); scheduleMini(); refreshLive();
+            actionToast('Deleted ' + label + '.', 'Undo', function () {
+              // the other end is not on this map, so the line is rebuilt by reloading the page
+              apiSend('POST', apiFor(peer), restore).then(function () { window.location.reload(); })
+                .catch(function (err) { toast('Could not restore the link (' + err.message + ').'); });
+            });
+          }).catch(function (err) { toast('Could not delete the link (' + err.message + ').'); });
+        });
       }
       depEdit.edgeButtons = function (edge) {
         if (edge.data('slink')) {
@@ -3544,12 +3629,15 @@
       if (fromCustomMap) {
         depEdit.hideCloud = function (node) {
           var site = parseInt(node.id().slice(1), 10), name = node.data('label');
-          apiSend('PATCH', data.hidden_clouds_api, {site: site, hidden: true}).then(function () {
-            dropCloud(node);
-            data.hidden_clouds.push({id: site, name: name});
-            paintHidden(); updateCount(); scheduleMini(); refreshLive();
-            actionToast('Hid ' + name + ' on this map. Its links stay.', 'Undo', function () { depEdit.showCloud({id: site}); });
-          }).catch(function (err) { toast('Could not hide the cloud (' + err.message + ').'); });
+          askConfirm({title: 'Hide the cloud?', what: name, ok: 'Hide', icon: 'mdi-eye-off-outline', safe: true,
+                      note: 'It is no longer drawn on this map. Nothing is deleted; you can show it again under Hidden.'}, function () {
+            apiSend('PATCH', data.hidden_clouds_api, {site: site, hidden: true}).then(function () {
+              dropCloud(node);
+              data.hidden_clouds.push({id: site, name: name});
+              paintHidden(); updateCount(); scheduleMini(); refreshLive();
+              actionToast('Hid ' + name + ' on this map. Its links stay.', 'Undo', function () { depEdit.showCloud({id: site}); });
+            }).catch(function (err) { toast('Could not hide the cloud (' + err.message + ').'); });
+          });
         };
         depEdit.showCloud = function (row) {
           apiSend('PATCH', data.hidden_clouds_api, {site: row.id, hidden: false}).then(redraw)
@@ -3634,17 +3722,20 @@
       // what can be done with a device, as descriptors: the buttons of its popup (edit mode) and the items of its right-click menu use the same ones
       function removeFromMap(node, linked) {
         var devid = node.data('devid'), name = node.data('label'), pos = {x: node.position('x'), y: node.position('y')};
-        apiSend('DELETE', data.topology_url + devid + '/?scope=' + encodeURIComponent(data.scope)).then(function () {
-          if (linked) { redraw(); return; }                                // its links now lead to a cloud: draw the map again
-          cy.remove(node); showDetail(null); updateCount(); scheduleSave();
-          actionToast('Removed ' + name + ' from the map.', 'Undo', function () {
-            apiSend('POST', data.topology_url, {device: devid, scope: data.scope}).then(function (res) {
-              var back = cy.add({group: 'nodes', data: prepareNode(res.node), position: pos});          // where it was
-              data.nodes.push({data: back.data()});
-              updateCount(); scheduleSave(); scheduleMini(); showDetail(back);
-            }).catch(function (err) { toast('Could not restore the device (' + err.message + ').'); });
-          });
-        }).catch(function (err) { toast('Could not remove the device (' + err.message + ').'); });
+        askConfirm({title: 'Remove from the map?', what: name, ok: 'Remove',
+                    note: fromCustomMap ? 'Only this custom map changes: the device and its links stay in NetBox.' : 'The device stays in NetBox.'}, function () {
+          apiSend('DELETE', data.topology_url + devid + '/?scope=' + encodeURIComponent(data.scope)).then(function () {
+            if (linked) { redraw(); return; }                                // its links now lead to a cloud: draw the map again
+            cy.remove(node); showDetail(null); updateCount(); scheduleSave();
+            actionToast('Removed ' + name + ' from the map.', 'Undo', function () {
+              apiSend('POST', data.topology_url, {device: devid, scope: data.scope}).then(function (res) {
+                var back = cy.add({group: 'nodes', data: prepareNode(res.node), position: pos});          // where it was
+                data.nodes.push({data: back.data()});
+                updateCount(); scheduleSave(); scheduleMini(); showDetail(back);
+              }).catch(function (err) { toast('Could not restore the device (' + err.message + ').'); });
+            });
+          }).catch(function (err) { toast('Could not remove the device (' + err.message + ').'); });
+        });
       }
       depEdit.nodeActions = function (node) {
         var out = [];

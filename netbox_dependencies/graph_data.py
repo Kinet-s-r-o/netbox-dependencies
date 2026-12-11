@@ -122,7 +122,7 @@ def shape_options(resolver=None):
 
 
 def shape_node(shape, resolver=None):
-    """The node of a shape (a device that is not monitored, a note, a link to a map) - also returned by the API when one is added or changed.
+    """The node of a shape (a device that is not monitored, a note, a cloud, a link to a map) - also returned by the API when one is added or changed.
     A map shape also carries what the graph draws on its cloud: the state of the target map, its address and the devices to follow live."""
     lines = [line for line in shape.text.splitlines() if line.strip()]
     node = {

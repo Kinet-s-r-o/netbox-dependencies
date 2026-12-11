@@ -83,10 +83,12 @@ class ShapeKindChoices(ChoiceSet):
     DEVICE = 'device'
     NOTE = 'note'
     MAP = 'map'
+    CLOUD = 'cloud'
 
     CHOICES = [
         (DEVICE, 'Device', 'gray'),
         (NOTE, 'Note', 'orange'),
+        (CLOUD, 'Cloud', 'yellow'),
         (MAP, 'Map', 'blue'),
     ]
 

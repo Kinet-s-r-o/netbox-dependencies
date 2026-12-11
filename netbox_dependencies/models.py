@@ -467,8 +467,8 @@ class PeerLink(NetBoxModel):
 
 class MapShape(models.Model):
     """Something drawn on one map that is not a NetBox device: a device that exists but is not monitored (or is not in
-    NetBox; give it the cloud icon for a network we do not manage, "optika ZTE"), a note, or a link to another map (`target`, drawn as a cloud
-    that shows the state of that map and opens it). It has no status of its own and no effect on the outage analysis - it only documents the map.
+    NetBox), a note, a plain cloud with a text (a network or a thing we do not manage, "opt. prevodnik 1"), or a link to another map
+    (`target`, drawn as a cloud that shows the state of that map and opens it). It has no status of its own and no effect on the outage analysis - it only documents the map.
     `scope` is the map it belongs to ('all', 'site:<id>', 'region:<id>', 'map:<id>'); its position is kept in NodePosition under the
     node key 's<id>', like the position of a device. Deliberately a plain model (drawn from the graph, not edited in lists)."""
 

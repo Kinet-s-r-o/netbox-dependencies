@@ -46,9 +46,23 @@ class ShapeTests(Base):
         self.assertFalse(node['cloud'])                          # "cloud" is a location of another map, not a hand-drawn shape
         self.assertIsNotNone(shape.created_by)
 
+    def test_a_plain_cloud_is_a_drawing_only(self):
+        r = self.send('post', f'{API}/shapes/', {'scope': self.scope, 'kind': 'cloud', 'text': 'opt. prevodnik 1', 'color': 'yellow',
+                                                 'target': 'all'})
+        self.assertEqual(r.status_code, 201)
+        node = r.json()['node']
+        shape = MapShape.objects.get()
+        self.assertEqual((node['skind'], node['label'], shape.target), ('cloud', 'opt. prevodnik 1', ''))
+        self.assertTrue(node['shape'])
+        self.assertFalse(node['cloud'])                          # not a location of another map
+        self.assertNotIn('map_url', node)                        # it opens nothing
+        link = self.send('post', f'{API}/shape-links/', {'shape': shape.pk, 'device': self.devs['core'].pk})
+        self.assertEqual(link.status_code, 201)
+        self.assertIn(shape.node_key, self.nodes(site_id=self.site))
+
     def test_validation(self):
         base = {'scope': self.scope, 'kind': 'note', 'text': 'x', 'color': 'yellow'}
-        for change in ({'scope': 'nowhere'}, {'scope': 'site:abc'}, {'kind': 'tower'}, {'kind': 'cloud'}, {'color': 'pink'}, {'text': '   '}, {'text': 'x' * 501},
+        for change in ({'scope': 'nowhere'}, {'scope': 'site:abc'}, {'kind': 'tower'}, {'color': 'pink'}, {'text': '   '}, {'text': 'x' * 501},
                        {'kind': 'device', 'icon': 'rocket'}):
             r = self.send('post', f'{API}/shapes/', {**base, **change})
             self.assertEqual(r.status_code, 400, change)
@@ -168,7 +182,7 @@ class ShapeTests(Base):
                        '"shape_options":', '"shapes_enabled": true', 'id="dep-add-shape"', 'id="dep-leg-shapes"'):
             self.assertIn(needle, page)
         options = build_graph(site_id=self.site)['shape_options']
-        self.assertEqual({k['value'] for k in options['kinds']}, {'device', 'note', 'map'})
+        self.assertEqual({k['value'] for k in options['kinds']}, {'device', 'note', 'cloud', 'map'})
         for color in options['colors']:
             self.assertEqual(set(color['light']), {'fill', 'line', 'text'})
             self.assertEqual(set(color['dark']), {'fill', 'line', 'text'})

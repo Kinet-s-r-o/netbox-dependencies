@@ -1,6 +1,11 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **A cloud of your own.** *Add shape* has a new kind, *Cloud*: a plain cloud in one of the eight colours with your text, as in The Dude. It is not a
+  location or a map - it has no outline, opens nothing, has no status and no effect on outages - and can be linked to devices and other shapes.
+- **Everything asks before it leaves the map.** Deleting a dependency, a peer link, a shape or its line, removing a device and hiding a cloud now
+  show a confirmation that says what changes (a link is deleted in NetBox and on all maps; the rest only changes this map). It replaces the plain
+  browser question of the links; *Esc*, a click beside it or *Cancel* keep everything. *Remove* of a selection asks in its bar, as before.
 - **Hide a cloud on a custom map.** Right-click a cloud of another location (or click it in the edit mode) and *Hide on this map*: the cloud and its
   lines are no longer drawn there. Nothing is deleted - the dependencies and peer links stay, are on the other maps and count for outages. *Hidden*
   above the map lists the hidden clouds and shows them again; a copy of the map keeps them hidden. Adds a migration (0020).
