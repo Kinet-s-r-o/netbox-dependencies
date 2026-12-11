@@ -25,6 +25,9 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
   their own map. Search, filters, role icons, PNG export, minimap. Click a link for its details (medium, type, description). Hover a device for its description and notes. *Filters → Link style* switches between curved and straight arrows (remembered per browser). Layouts are saved automatically; a region (or *All*) that has no layout of its own is composed from the layouts of its sub-locations, side by side.
 - **One line per cloud:** several links between the same device and the same cloud (another location) are drawn as one thicker line labelled
   *N links*; click it for the list of the links (with *Open*, *Edit* and, in edit mode, *Delete* for each). Links to a cloud are always straight.
+- **Clouds on custom maps:** a cloud is drawn because devices of the map are linked to devices of that location, which are not on the map. Add such
+  a device to the map and it is drawn with its existing links (no need to delete or draw them again). To leave a location out of the picture, *Hide on
+  this map* (right-click the cloud); *Hidden* above the map shows it again. Deleting a link is something else: the dependency is removed from all maps.
 - **Clouds, level by level:** the graph opens as **clouds** - one per region (kraj, okres, obec, ... - any depth of NetBox regions) and per site that
   sits directly in the open region (sites without a region are on the top level). A cloud shows the number of sites and devices below it, turns red
   when something in it is down and is linked to the other clouds by one merged line per pair (click a line to list its links). Click a cloud to open
@@ -392,6 +395,7 @@ The command `manage.py dependencies_test_notifications [--destination NAME]` sen
 | `/api/plugins/dependencies/map-copy/` | POST `{"scope": "site:<id>" \| "region:<id>" \| "map:<id>", "name": "..."}`: a new custom map from a map (devices, layout, shapes; needs the add permission on custom maps) |
 | `/api/plugins/dependencies/device-labels/` | POST `{"device": <id>, "name": "..."}`: the name of a device on the custom maps (empty: the NetBox name again; needs the add permission) |
 | `/api/plugins/dependencies/maps/` | CRUD for custom maps |
+| `/api/plugins/dependencies/maps/<id>/hidden-clouds/` | PATCH `{"site": <id>, "hidden": true \| false}`: hide or show the cloud of a location on a custom map (needs the change permission on custom maps) |
 | `/api/plugins/dependencies/overview/?region=<id>` | the clouds of the graph (regions / sites) with their state and merged links |
 | `/api/plugins/dependencies/impact/?device=<id>&device=<id>&limit=` | impact of failing devices |
 | `/api/plugins/dependencies/outages/` | current root causes and explained outages |

@@ -285,6 +285,8 @@ def copy_to_custom_map(scope, name, user=None):
     with transaction.atomic():
         new = CustomMap.objects.create(name=name, owner=user if user and user.is_authenticated else None)
         new.devices.set(member_ids)
+        if kind == 'map':
+            new.hidden_sites.set(CustomMap.objects.get(pk=pk).hidden_sites.all())
         new_scope, members = f'map:{new.pk}', set(member_ids)
         shape_ids = {}
         for shape in MapShape.objects.filter(scope=scope).order_by('pk'):
@@ -445,6 +447,14 @@ def build_graph(site_id=None, region_id=None, device_id=None, focus_id=None, map
     peer_links = [p for p in peer_links if p.device_a_id in in_scope or p.device_b_id in in_scope]
     ids |= {p.device_a_id for p in peer_links} | {p.device_b_id for p in peer_links}
     external = ids - in_scope
+    hidden_sites = list(custom.hidden_sites.order_by('name')) if custom else []
+    if hidden_sites:      # clouds hidden on this custom map: no cloud and no lines to it (members of such a location are drawn as usual)
+        hidden_ids = {site.pk for site in hidden_sites}
+        concealed = {pk for pk in external if devices[pk].site_id in hidden_ids}
+        edges = [e for e in edges if e.upstream_id not in concealed and e.downstream_id not in concealed]
+        peer_links = [p for p in peer_links if p.device_a_id not in concealed and p.device_b_id not in concealed]
+        ids -= concealed
+        external -= concealed
     status_rows = {
         r[0]: r[1:] for r in DeviceStatus.objects.filter(device_id__in=ids).values_list(
             'device_id', 'state', 'source', 'detail', 'last_changed')
@@ -613,6 +623,8 @@ def build_graph(site_id=None, region_id=None, device_id=None, focus_id=None, map
             'edit_url': reverse('plugins:netbox_dependencies:custommap_edit', args=[custom.pk]),
         } if custom else None,
         'remote_map': remote_map,
+        'hidden_clouds': [{'id': site.pk, 'name': site.name} for site in hidden_sites],
+        'hidden_clouds_api': reverse('plugins-api:netbox_dependencies-api:map_hidden_clouds', args=[custom.pk]) if custom else '',
         'impact_url': reverse('plugins-api:netbox_dependencies-api:impact'),
         'states_url': reverse('plugins-api:netbox_dependencies-api:status_states'),
         'dependency_api': reverse('plugins-api:netbox_dependencies-api:dependency-list'),

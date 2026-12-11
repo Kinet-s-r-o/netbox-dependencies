@@ -472,6 +472,10 @@
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-select-toggle" title="Select several items: drag a rectangle round them (Ctrl+click adds one), then move them together or remove them"><i class="mdi mdi-select-drag"></i> Select</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-ip-toggle" title="Show the IP address of the devices under their names"><i class="mdi mdi-ip-network-outline"></i> IP</button>{% endif %}
             {% if graph.can_edit and not graph.overview %}<button type="button" class="btn btn-sm btn-outline-primary" id="dep-edit-toggle" title="Add devices to the map and draw dependencies by dragging"><i class="mdi mdi-pencil-outline"></i> Edit</button>{% endif %}
+            {% if graph.custom_map %}<div class="dropdown" id="dep-hidden" hidden>
+              <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Clouds of other locations hidden on this map"><i class="mdi mdi-eye-off-outline"></i> Hidden <span class="badge text-bg-blue" id="dep-hidden-count"></span></button>
+              <div class="dropdown-menu dropdown-menu-end" id="dep-hidden-list"></div>
+            </div>{% endif %}
             <button type="button" class="btn btn-sm btn-outline-secondary" id="dep-fit">Fit</button>
             <div class="dropdown">
               <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false" title="More: copy the map, download or print it" aria-label="More"><i class="mdi mdi-dots-horizontal"></i></button>
@@ -2140,12 +2144,34 @@
       var kids = [close, el('div', {class: 'sh-head'}, [ico, el('div', {}, [el('div', {class: 'sh-kind', text: 'Another location'})])]),
                   el('div', {class: 'sh-text', text: d.label + ' · ' + d.info}),
                   el('a', {class: 'btn btn-sm btn-primary mb-2', href: d.map_url}, [el('i', {class: 'mdi mdi-open-in-new'}), ' Open ' + d.label]),
-                  el('div', {class: 'sh-note', text: 'It is on this map because devices here are linked to devices there, so there is nothing to edit on it: you can drag it where you want it.'})];
+                  el('div', {class: 'sh-note', text: 'It is on this map because devices here are linked to devices there. You can drag it where you want it.' +
+                     (depEdit.hideCloud ? ' Hiding it keeps those links: they stay on the other maps and still count for outages.' : '')})];
+      if (depEdit.hideCloud) {
+        var hide = el('button', {type: 'button', class: 'btn btn-sm btn-outline-secondary mb-2 ms-1'}, [el('i', {class: 'mdi mdi-eye-off-outline'}), ' Hide on this map']);
+        hide.addEventListener('click', function () { depEdit.hideCloud(node); });
+        kids.splice(kids.length - 1, 0, hide);
+      }
       pop.innerHTML = ''; pop.classList.remove('dev', 'mrg'); pop.classList.add('shp');
       kids.forEach(function (k) { pop.appendChild(k); });
       pop.hidden = false;
       positionPop();
     }
+    // the clouds hidden on this custom map: a button in the header lists them, a click draws one again
+    function paintHidden() {
+      var wrap = document.getElementById('dep-hidden');
+      if (!wrap) { return; }
+      var list = document.getElementById('dep-hidden-list'), rows = data.hidden_clouds || [];
+      wrap.hidden = !rows.length;
+      document.getElementById('dep-hidden-count').textContent = rows.length;
+      list.innerHTML = '';
+      list.appendChild(el('h6', {class: 'dropdown-header', text: 'Hidden on this map - click to show'}));
+      rows.forEach(function (row) {
+        var item = el('button', {type: 'button', class: 'dropdown-item'}, [el('i', {class: 'mdi mdi-cloud-outline me-1'}), row.name]);
+        if (depEdit.showCloud) { item.addEventListener('click', function () { depEdit.showCloud(row); }); } else { item.disabled = true; }
+        list.appendChild(item);
+      });
+    }
+    setTimeout(paintHidden, 0);          // after the edit tools below have said whether a cloud can be shown again
     cy.on('pan zoom resize position', positionPop);
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !pop.hidden && !searchEl.value) { showDetail(null); } });
 
@@ -2419,6 +2445,7 @@
       ctx.appendChild(hvHead(hvRound('mdi-cloud-outline', COLORS[d.state] || COLORS.none), d.label, [d.shape ? (d.skind === 'map' ? 'Map' : 'Shape') : 'Another location']));
       if (d.map_url) { ctx.appendChild(ctxItem('mdi-map-outline', 'Open map', null, {href: d.map_url})); }
       if (d.shape && depEdit.on && depEdit.editShape) { ctx.appendChild(ctxItem('mdi-pencil-outline', 'Change…', function () { depEdit.editShape(node); })); }
+      if (d.cloud && depEdit.hideCloud) { ctx.appendChild(ctxItem('mdi-eye-off-outline', 'Hide on this map', function () { depEdit.hideCloud(node); })); }
       if (!ctx.querySelector('.dropdown-item')) { return; }
       placeCtx(x, y);
     }
@@ -2924,15 +2951,39 @@
         return apiSend('POST', apiFor(peer), fields).then(function (obj) { return addEdge(obj, peer); });
       }
       function removeEdge(edge) {
-        var d = edge.data();
+        var d = edge.data(), ends = [edge.source(), edge.target()];
         cy.remove(edge);
         data.edges = data.edges.filter(function (e) { return e.data.id !== d.id; });
         if (!d.slink) {
-          var first = parseInt(d.source.slice(1), 10), second = parseInt(d.target.slice(1), 10);
+          var first = d.from_id || parseInt(d.source.slice(1), 10), second = d.to_id || parseInt(d.target.slice(1), 10);   // a cloud's id is not a device id
           if (d.peer) { bump(first, 'peers', -1); bump(second, 'peers', -1); } else { bump(first, 'downs', -1); bump(second, 'ups', -1); }
         }
+        ends.forEach(pruneCloud);
         if (detailNode && detailNode.removed && detailNode.removed()) { showDetail(null); }
         updateCount(); scheduleMini(); refreshLive();
+      }
+      // a cloud is only there because of the links to it: it goes with the last one, otherwise its linked devices are counted again
+      function pruneCloud(node) {
+        if (!node.data('cloud') || node.removed()) { return; }
+        var id = node.id(), left = {};
+        node.connectedEdges().forEach(function (e) {
+          var remoteIsSource = e.source().id() === id;
+          (e.data('items') || [e.data()]).forEach(function (i) { left[remoteIsSource ? i.from_id : i.to_id] = true; });
+        });
+        Object.keys(data.remote_map).forEach(function (dev) { if (data.remote_map[dev] === id && !left[dev]) { delete data.remote_map[dev]; } });
+        if (!node.connectedEdges().length) { dropCloud(node); return; }
+        members[id] = Object.keys(left);
+        var info = members[id].length + ' linked';
+        node.data({info: info, plabel: node.data('label') + '\n' + info, member_list: (node.data('member_list') || []).filter(function (m) { return left[m[0]]; })});
+      }
+      function dropCloud(node) {
+        var id = node.id();
+        if (detailNode && detailNode.id() === id) { showDetail(null); }
+        cy.remove(node);
+        delete members[id];
+        Object.keys(data.remote_map).forEach(function (dev) { if (data.remote_map[dev] === id) { delete data.remote_map[dev]; } });
+        data.nodes = data.nodes.filter(function (n) { return n.data.id !== id; });
+        data.edges = data.edges.filter(function (e) { return e.data.source !== id && e.data.target !== id; });
       }
       function linkLabel(edge) { return edge.source().data('label') + linkSep(edge) + edge.target().data('label'); }
       function deleteLink(edge) {
@@ -3059,8 +3110,16 @@
             return;
           }
           var ext = cy.extent(), rnd = function () { return (Math.random() - 0.5) * 60; };
-          var node = cy.add({group: 'nodes', data: prepareNode(res.node), position: {x: (ext.x1 + ext.x2) / 2 + rnd(), y: (ext.y1 + ext.y2) / 2 + rnd()}});
+          var pos = {x: (ext.x1 + ext.x2) / 2 + rnd(), y: (ext.y1 + ext.y2) / 2 + rnd()};
+          // it was inside a cloud of this map: it appears next to that cloud
+          var cloud = cy.getElementById(data.remote_map[res.node.devid] || '');
+          if (cloud.length) { pos = {x: cloud.position('x') + rnd(), y: cloud.position('y') + 90}; }
+          var node = cy.add({group: 'nodes', data: prepareNode(res.node), position: pos});
           data.nodes.push({data: node.data()});
+          if (hasLinks(res.node)) {      // its links exist already: save where it is and draw the map again, with them and with the clouds as they are now
+            (canSave ? saveLayout() : Promise.resolve()).then(redraw);
+            return;
+          }
           updateCount(); scheduleSave(); scheduleMini();
           showDetail(node);
           actionToast(res.node.label + ' added to the map. Drag it where you want it and connect it.', 'Undo', function () {
@@ -3393,6 +3452,15 @@
         paintSelBar();
       }
       editToggle.addEventListener('click', function () { setEditing(!depEdit.on); });
+      // the map is drawn again by loading the page: the edit mode stays on over it
+      function redraw() {
+        if (depEdit.on) { try { sessionStorage.setItem('depKeepEditing', '1'); } catch (e) { /* private mode */ } }
+        window.location.reload();
+      }
+      setTimeout(function () {
+        try { if (!sessionStorage.getItem('depKeepEditing')) { return; } sessionStorage.removeItem('depKeepEditing'); } catch (e) { return; }
+        setEditing(true);
+      }, 0);
       document.getElementById('dep-edit-done').addEventListener('click', function () { setEditing(false); });
       document.getElementById('dep-add-device').addEventListener('click', openAddPop);
       var addShapeBtn = document.getElementById('dep-add-shape');
@@ -3422,6 +3490,7 @@
           ? {device_a: item.from_id, device_b: item.to_id, medium: item.medium, description: item.description || ''}
           : {upstream: item.from_id, downstream: item.to_id, dependency_type: item.type, medium: item.medium,
              description: item.description || ''};
+        var ends = [edge.source(), edge.target()];
         apiSend('DELETE', apiFor(peer) + item.pk + '/').then(function () {
           var rest = edge.data('items').filter(function (i) { return i !== item; });
           if (peer) { bump(item.from_id, 'peers', -1); bump(item.to_id, 'peers', -1); } else { bump(item.from_id, 'downs', -1); bump(item.to_id, 'ups', -1); }
@@ -3434,6 +3503,7 @@
             edge.data({items: rest, count: rest.length, elabel: rest.length + (rest.length === 1 ? ' link' : ' links')});
             showEdgeDetail(edge);
           }
+          ends.forEach(pruneCloud);
           updateCount(); scheduleMini(); refreshLive();
           actionToast('Deleted ' + label + '.', 'Undo', function () {
             // the other end is not on this map, so the line is rebuilt by reloading the page
@@ -3471,6 +3541,21 @@
       var fromCustomMap = !!data.custom_map && !!data.can_change_map;
       function hasLinks(d) { return (d.ups || 0) + (d.downs || 0) + (d.peers || 0) > 0; }
       function removableDevice(d) { return !d.cloud && !d.shape && (fromCustomMap || (d.topo && !hasLinks(d))); }
+      if (fromCustomMap) {
+        depEdit.hideCloud = function (node) {
+          var site = parseInt(node.id().slice(1), 10), name = node.data('label');
+          apiSend('PATCH', data.hidden_clouds_api, {site: site, hidden: true}).then(function () {
+            dropCloud(node);
+            data.hidden_clouds.push({id: site, name: name});
+            paintHidden(); updateCount(); scheduleMini(); refreshLive();
+            actionToast('Hid ' + name + ' on this map. Its links stay.', 'Undo', function () { depEdit.showCloud({id: site}); });
+          }).catch(function (err) { toast('Could not hide the cloud (' + err.message + ').'); });
+        };
+        depEdit.showCloud = function (row) {
+          apiSend('PATCH', data.hidden_clouds_api, {site: row.id, hidden: false}).then(redraw)
+            .catch(function (err) { toast('Could not show the cloud (' + err.message + ').'); });
+        };
+      }
       depEdit.bulkRemovable = function (nodes) {
         var items = [], skipped = 0;
         nodes.forEach(function (n) {
@@ -3497,7 +3582,7 @@
             }).catch(function () { failed++; });
           });
         }, Promise.resolve()).then(function () {
-          if (linkedGone && done) { window.location.reload(); return; }       // the links of a removed device now lead to a cloud: draw the map again
+          if (linkedGone && done) { redraw(); return; }                       // the links of a removed device now lead to a cloud: draw the map again
           showDetail(null); updateCount(); scheduleSave(); scheduleMini(); paintSelBar();
           if (done) { floatToast({text: 'Removed ' + done + (done === 1 ? ' item' : ' items') + ' from the map.', icon: 'mdi-delete-outline'}); }
           if (failed) { toast('Could not remove ' + failed + (failed === 1 ? ' item.' : ' items.')); }
@@ -3550,7 +3635,7 @@
       function removeFromMap(node, linked) {
         var devid = node.data('devid'), name = node.data('label'), pos = {x: node.position('x'), y: node.position('y')};
         apiSend('DELETE', data.topology_url + devid + '/?scope=' + encodeURIComponent(data.scope)).then(function () {
-          if (linked) { window.location.reload(); return; }                // its links now lead to a cloud: draw the map again
+          if (linked) { redraw(); return; }                                // its links now lead to a cloud: draw the map again
           cy.remove(node); showDetail(null); updateCount(); scheduleSave();
           actionToast('Removed ' + name + ' from the map.', 'Undo', function () {
             apiSend('POST', data.topology_url, {device: devid, scope: data.scope}).then(function (res) {

@@ -17,6 +17,7 @@ urlpatterns = [
     path('topology/search/', views.TopologySearchAPIView.as_view(), name='topology_search'),
     path('topology/<int:device_id>/', views.TopologyDeviceAPIView.as_view(), name='topology_device'),
     path('map-copy/', views.MapCopyAPIView.as_view(), name='map_copy'),
+    path('maps/<int:pk>/hidden-clouds/', views.MapHiddenCloudsAPIView.as_view(), name='map_hidden_clouds'),
     path('device-labels/', views.DeviceLabelAPIView.as_view(), name='device_labels'),
     path('shapes/', views.ShapesAPIView.as_view(), name='shapes'),
     path('shapes/<int:pk>/', views.ShapeAPIView.as_view(), name='shape'),

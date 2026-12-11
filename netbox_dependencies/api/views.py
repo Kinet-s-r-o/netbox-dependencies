@@ -9,7 +9,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from dcim.models import Device
+from dcim.models import Device, Site
 from netbox.api.viewsets import NetBoxModelViewSet
 from users.models import Token
 
@@ -228,6 +228,29 @@ class MapCopyAPIView(APIView):
             return Response(copy_to_custom_map(str(body.get('scope') or ''), str(body.get('name') or ''), request.user), status=201)
         except ValueError as exc:
             return Response({'name' if 'name' in str(exc) else 'scope': [str(exc)]}, status=400)
+
+
+class MapHiddenCloudsAPIView(APIView):
+    """PATCH /api/plugins/dependencies/maps/<id>/hidden-clouds/  {"site": 3, "hidden": true}
+
+    Hides the cloud of a location on a custom map (or shows it again with "hidden": false). Only the drawing of this map changes: the
+    dependencies and peer links stay. Needs the change permission on the custom map."""
+
+    queryset = CustomMap.objects.none()
+
+    def patch(self, request, pk):
+        custom = get_object_or_404(CustomMap.objects.restrict(request.user, 'change'), pk=pk)
+        body = request.data if isinstance(request.data, dict) else {}
+        site = Site.objects.filter(pk=body.get('site') if isinstance(body.get('site'), int) else 0).first()
+        if not site:
+            return Response({'site': ['Unknown location.']}, status=400)
+        if not isinstance(body.get('hidden'), bool):
+            return Response({'hidden': ['true or false.']}, status=400)
+        if body['hidden']:
+            custom.hidden_sites.add(site)
+        else:
+            custom.hidden_sites.remove(site)
+        return Response({'hidden_sites': sorted(custom.hidden_sites.values_list('pk', flat=True))})
 
 
 class ShapesAPIView(APIView):

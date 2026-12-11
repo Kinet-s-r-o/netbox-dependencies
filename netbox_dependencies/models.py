@@ -174,6 +174,8 @@ class CustomMap(NetBoxModel):
         help_text='Who created the map (informational — maps are visible to everyone who may view them).',
     )
     devices = models.ManyToManyField(to='dcim.Device', related_name='custom_maps', blank=True)
+    # locations whose cloud (and the lines to it) this map does not draw; the dependencies themselves are not touched
+    hidden_sites = models.ManyToManyField(to='dcim.Site', related_name='+', blank=True)
 
     class Meta:
         ordering = ('name',)

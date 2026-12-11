@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **Hide a cloud on a custom map.** Right-click a cloud of another location (or click it in the edit mode) and *Hide on this map*: the cloud and its
+  lines are no longer drawn there. Nothing is deleted - the dependencies and peer links stay, are on the other maps and count for outages. *Hidden*
+  above the map lists the hidden clouds and shows them again; a copy of the map keeps them hidden. Adds a migration (0020).
+- **The map follows its links.** Fixed: after deleting the last link to a cloud, the empty cloud stayed until the page was reloaded (and the link
+  counts of an unrelated device could change). Fixed: a device added to a custom map that already had links was shown without them until a reload,
+  and its cloud still counted it. The edit mode stays on when the map is drawn again.
 - **More readable device cards.** The whole card is filled with the colour of the state (green up, red down, grey unknown or not monitored, violet in a
   simulation), as in The Dude. The name is larger (15 px instead of 12 px, the line under it 12.5 px), the padding is small, the grey halo and the round
   badge are gone (a small icon of the role stays) and the width follows the real text instead of an estimate per character. Shapes, clouds and the
