@@ -52,6 +52,8 @@ live, with optional notifications to Microsoft Teams, Slack or any webhook.
 - **Copy a map into a custom map:** the *⋯* menu above the map of a location, a region or a custom map (*Copy to a custom map*) makes a new custom map from it - its
   devices, the layout as drawn now and the shapes with their lines - to change as you like (the original is not touched, devices that come to
   it later are not added). With a custom map it duplicates the map.
+- **Device cards:** each card is filled with the colour of its state (green up, red down, grey unknown or not monitored, violet in a simulation),
+  with the name in large text and an icon of the role.
 - **Hover cards:** pointing at a device, a link or a cloud shows a card at the pointer at once instead of the slow browser tooltip - a device: names,
   role, the coloured state with how long and from which source, IP, site, number of links, description; a link: the two ends, type, medium,
   description and whether it is affected; a cloud: how many linked devices are up / down and which; a *Map* cloud: the state counts of that map. The

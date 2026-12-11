@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2.3.0 — 2026-12-09
+- **More readable device cards.** The whole card is filled with the colour of the state (green up, red down, grey unknown or not monitored, violet in a
+  simulation), as in The Dude. The name is larger (15 px instead of 12 px, the line under it 12.5 px), the padding is small, the grey halo and the round
+  badge are gone (a small icon of the role stays) and the width follows the real text instead of an estimate per character. Shapes, clouds and the
+  labels of the links have larger text too.
 - **Outages at the top of the left panel.** Locations and custom maps with devices down are listed first (worst first, with the path to the location),
   so the red numbers no longer hide in the collapsed tree; the six worst are shown, the rest behind *n more*.
 - **Better search in the left panel.** It finds locations, regions and custom maps (ignoring diacritics, with the matched text highlighted and the path
